@@ -29,6 +29,7 @@ pub struct JournalRecord {
 pub struct Journal {
     file: File,
     next_sequence: u64,
+    poisoned: bool,
 }
 
 impl Journal {
@@ -54,6 +55,7 @@ impl Journal {
         Ok(Self {
             file,
             next_sequence,
+            poisoned: false,
         })
     }
 
@@ -78,6 +80,11 @@ impl Journal {
                 "journal record exceeds size limit",
             ));
         }
+        if self.poisoned {
+            return Err(io::Error::other(
+                "journal is unusable after an append rollback failure",
+            ));
+        }
         let sequence = self.next_sequence;
         let next_sequence = sequence.checked_add(1).ok_or_else(|| {
             io::Error::new(io::ErrorKind::InvalidData, "journal sequence exhausted")
@@ -96,11 +103,36 @@ impl Journal {
         payload.extend_from_slice(detail_bytes);
         let frame_len = u32::try_from(payload.len())
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "journal record too large"))?;
-        self.file.write_all(&frame_len.to_be_bytes())?;
-        self.file.write_all(&payload)?;
-        self.file.sync_data()?;
+        let offset = self.file.seek(SeekFrom::End(0))?;
+        let mut frame = Vec::with_capacity(4 + payload.len());
+        frame.extend_from_slice(&frame_len.to_be_bytes());
+        frame.extend_from_slice(&payload);
+        if let Err(error) = self
+            .file
+            .write_all(&frame)
+            .and_then(|()| self.file.sync_data())
+        {
+            return Err(self.rollback_failed_append(offset, error));
+        }
         self.next_sequence = next_sequence;
         Ok(sequence)
+    }
+
+    fn rollback_failed_append(&mut self, offset: u64, cause: io::Error) -> io::Error {
+        let rollback = self
+            .file
+            .set_len(offset)
+            .and_then(|()| self.file.seek(SeekFrom::Start(offset)).map(|_| ()))
+            .and_then(|()| self.file.sync_data());
+        match rollback {
+            Ok(()) => cause,
+            Err(rollback_error) => {
+                self.poisoned = true;
+                io::Error::other(format!(
+                    "journal append failed ({cause}); rollback also failed ({rollback_error})"
+                ))
+            }
+        }
     }
 
     /// Read every record, rejecting corrupt or truncated frames.
@@ -137,7 +169,17 @@ fn read_records_from(file: &mut File) -> io::Result<Vec<JournalRecord>> {
         }
         let mut payload = vec![0u8; length];
         file.read_exact(&mut payload)?;
-        records.push(decode_record(&payload)?);
+        let record = decode_record(&payload)?;
+        let expected_sequence = records.last().map_or(Some(1), |previous: &JournalRecord| {
+            previous.sequence.checked_add(1)
+        });
+        if expected_sequence != Some(record.sequence) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "journal sequence is not contiguous",
+            ));
+        }
+        records.push(record);
     }
     Ok(records)
 }
@@ -234,6 +276,53 @@ mod tests {
                 .append("again", "ok")
                 .expect("append after recovery"),
             3
+        );
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn rejects_non_contiguous_sequences() {
+        let path = temporary_path();
+        {
+            let mut journal = Journal::open(&path).expect("open journal");
+            journal.append("first", "one").expect("first append");
+            journal.append("second", "two").expect("second append");
+        }
+
+        let mut file = OpenOptions::new()
+            .write(true)
+            .open(&path)
+            .expect("open journal for corruption");
+        // Header (8), first frame (4 + 8 + 8 + 2 + 5 + 4 + 3), second
+        // frame header (4), then the second record's sequence field.
+        file.seek(SeekFrom::Start(46))
+            .expect("seek to second sequence");
+        file.write_all(&9u64.to_be_bytes())
+            .expect("corrupt sequence");
+        file.sync_all().expect("sync corruption");
+
+        assert_eq!(
+            Journal::read_all(&path)
+                .expect_err("non-contiguous sequence is rejected")
+                .kind(),
+            io::ErrorKind::InvalidData
+        );
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn rejects_truncated_record_payload() {
+        let path = temporary_path();
+        let mut bytes = MAGIC.to_vec();
+        bytes.extend_from_slice(&22u32.to_be_bytes());
+        bytes.extend_from_slice(&[0, 1, 2]);
+        std::fs::write(&path, bytes).expect("write truncated journal");
+
+        assert_eq!(
+            Journal::read_all(&path)
+                .expect_err("truncated record is rejected")
+                .kind(),
+            io::ErrorKind::UnexpectedEof
         );
         let _ = std::fs::remove_file(path);
     }
