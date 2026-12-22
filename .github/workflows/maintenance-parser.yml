@@ -1,0 +1,41 @@
+name: Maintenance format and verification
+
+on:
+  push:
+    branches:
+      - development/unit-parser-hardening
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: development/unit-parser-hardening
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Format Rust workspace
+        run: cargo fmt --all
+      - name: Commit formatting
+        run: |
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- '*.rs'
+            git commit -m "style: format unit parser changes"
+            git push origin HEAD:development/unit-parser-hardening
+          fi
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Test workspace
+        run: cargo test --locked --workspace --all-targets
+      - name: Clippy
+        run: cargo clippy --locked --workspace --all-targets
+      - name: Build
+        run: cargo build --locked --workspace
+      - name: Documentation
+        run: cargo doc --locked --workspace --no-deps
