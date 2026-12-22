@@ -1,0 +1,33 @@
+name: Feature request
+description: Propose a capability or improvement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What concrete problem should this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the behavior from a user's perspective.
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: Design considerations
+      description: Compatibility, security, failure modes, and resource limits.
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Project scope
+      options:
+        - label: I have checked the roadmap and current implementation status.
+          required: true
+        - label: I understand that a parser accepting syntax does not imply runtime support.
+          required: true
