@@ -297,7 +297,7 @@ mod tests {
             .expect("open journal for corruption");
         // Header (8), first frame (4 + 8 + 8 + 2 + 5 + 4 + 3), second
         // frame header (4), then the second record's sequence field.
-        file.seek(SeekFrom::Start(44)).expect("seek to second sequence");
+        file.seek(SeekFrom::Start(46)).expect("seek to second sequence");
         file.write_all(&9u64.to_be_bytes()).expect("corrupt sequence");
         file.sync_all().expect("sync corruption");
 
