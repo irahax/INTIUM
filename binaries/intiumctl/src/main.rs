@@ -31,7 +31,8 @@ fn run() -> Result<(), Box<dyn Error>> {
             if paths.is_empty() {
                 return Err("usage: intiumctl plan <unit-file> [unit-file ...]".into());
             }
-            let batches = plan_files(paths).map_err(|errors| std::io::Error::other(errors.join("; ")))?;
+            let batches =
+                plan_files(paths).map_err(|errors| std::io::Error::other(errors.join("; ")))?;
             for (index, batch) in batches.iter().enumerate() {
                 println!("batch {}: {}", index + 1, batch.join(", "));
             }
