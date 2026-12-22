@@ -16,6 +16,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  minimum-supported-rust:
+    name: Minimum supported Rust (1.75)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install minimum supported Rust
+        uses: dtolnay/rust-toolchain@1.75.0
+      - name: Check all workspace targets
+        run: cargo check --locked --workspace --all-targets
+
   linux-stable:
     name: Linux / stable Rust
     runs-on: ubuntu-latest
