@@ -170,11 +170,9 @@ fn read_records_from(file: &mut File) -> io::Result<Vec<JournalRecord>> {
         let mut payload = vec![0u8; length];
         file.read_exact(&mut payload)?;
         let record = decode_record(&payload)?;
-        let expected_sequence = records
-            .last()
-            .map_or(Some(1), |previous: &JournalRecord| {
-                previous.sequence.checked_add(1)
-            });
+        let expected_sequence = records.last().map_or(Some(1), |previous: &JournalRecord| {
+            previous.sequence.checked_add(1)
+        });
         if expected_sequence != Some(record.sequence) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -297,8 +295,10 @@ mod tests {
             .expect("open journal for corruption");
         // Header (8), first frame (4 + 8 + 8 + 2 + 5 + 4 + 3), second
         // frame header (4), then the second record's sequence field.
-        file.seek(SeekFrom::Start(46)).expect("seek to second sequence");
-        file.write_all(&9u64.to_be_bytes()).expect("corrupt sequence");
+        file.seek(SeekFrom::Start(46))
+            .expect("seek to second sequence");
+        file.write_all(&9u64.to_be_bytes())
+            .expect("corrupt sequence");
         file.sync_all().expect("sync corruption");
 
         assert_eq!(
