@@ -16,8 +16,9 @@ Assets include host bootability, unit configuration integrity, lifecycle state o
 - Graph resolution is deterministic and detects cycles.
 - Event queues have fixed capacity and explicit overflow behavior.
 - Journal frames have a versioned header, size ceiling, and truncation checks.
-- IPC requests are limited to 4 KiB; socket permissions are owner-only (0600).
-- Existing filesystem paths are never removed or overwritten during daemon startup.
+- IPC requests are limited to 256 bytes and parsed as one exact command; read/write timeouts and explicit invalid-input responses bound client handling.
+- Socket permissions are owner-only (0600), and cleanup checks the original socket's device/inode before unlinking.
+- Existing filesystem paths are never removed or overwritten during daemon startup; shutdown removes only the socket inode created by this daemon.
 - Unsafe Rust is forbidden by workspace lint configuration.
 - Build and test instructions do not modify host boot or service configuration.
 
