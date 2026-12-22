@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/intium-logo.jpg" width="176" alt="INTIUM mark">
+  <img src="assets/1797937153157.png" width="176" alt="INTIUM logo">
 
   <h1>INTIUM</h1>
   <p><strong>Independent Initialization and Runtime Management System</strong></p>
