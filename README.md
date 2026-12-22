@@ -1,57 +1,86 @@
 <div align="center">
 
-  <img src="assets/1797937153157.png" width="150" alt="INTIUM original logo" />
-  <img src="assets/intium-banner.svg" width="100%" alt="INTIUM — Independent Initialization and Runtime Management System" />
+  <img src="assets/1797937153157.png" width="190" alt="INTIUM original ampersand mark" />
 
-  <a href="https://github.com/irahax/INTIUM/actions/workflows/ci.yml?query=branch%3Adevelopment%2Ffoundation"><img src="https://img.shields.io/github/actions/workflow/status/irahax/INTIUM/ci.yml?branch=development%2Ffoundation&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="CI" /></a>
-  <img src="https://img.shields.io/badge/Rust-1.75%2B-B74141?style=for-the-badge&logo=rust&logoColor=white" alt="Rust" />
-  <img src="https://img.shields.io/badge/Linux-target-25252d?style=for-the-badge&logo=linux&logoColor=white" alt="Linux" />
-  <img src="https://img.shields.io/badge/license-MIT-25252d?style=for-the-badge" alt="MIT" />
-  <img src="https://img.shields.io/badge/status-early_development-B74141?style=for-the-badge" alt="Early development" />
+  <h1>INTIUM</h1>
+  <p><strong>Independent Initialization and Runtime Management System</strong></p>
+  <p><em>One control plane. A predictable start.</em></p>
 
-  **Independent Initialization and Runtime Management System**
+  <p>
+    <a href="https://github.com/irahax/INTIUM/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/irahax/INTIUM/ci.yml?style=flat-square&logo=githubactions&logoColor=white&label=build" alt="Build status" /></a>
+    <img src="https://img.shields.io/badge/Rust-stable-d94a4a?style=flat-square&logo=rust&logoColor=white" alt="Rust stable" />
+    <img src="https://img.shields.io/badge/platform-Linux-292a31?style=flat-square&logo=linux&logoColor=white" alt="Linux" />
+    <img src="https://img.shields.io/github/license/irahax/INTIUM?style=flat-square&color=292a31" alt="License" />
+    <img src="https://img.shields.io/github/last-commit/irahax/INTIUM/development/foundation?style=flat-square&color=d94a4a" alt="Last commit" />
+  </p>
+  <p>
+    <img src="https://img.shields.io/github/languages/top/irahax/INTIUM?style=flat-square&color=d94a4a" alt="Top language" />
+    <img src="https://img.shields.io/github/languages/count/irahax/INTIUM?style=flat-square&color=292a31" alt="Language count" />
+    <img src="https://img.shields.io/badge/stage-early%20development-d94a4a?style=flat-square" alt="Early development" />
+  </p>
 
-  *One control plane. A predictable start.*
-
-  [Wiki](docs/wiki/Home.md) · [Architecture](ARCHITECTURE.md) · [Compatibility](SYSTEMD_COMPATIBILITY.md) · [Roadmap](ROADMAP.md) · [Security](THREAT_MODEL.md)
+  <p>
+    <a href="docs/wiki/Home.md">Documentation</a> ·
+    <a href="ARCHITECTURE.md">Architecture</a> ·
+    <a href="SYSTEMD_COMPATIBILITY.md">Compatibility</a> ·
+    <a href="ROADMAP.md">Roadmap</a> ·
+    <a href="THREAT_MODEL.md">Security</a>
+  </p>
 
 </div>
 
 ---
 
-> [!WARNING]
-> **Early development — version 0.1.0.** INTIUM is not a production init system and is not ready to run as PID 1. The current daemon is explicitly launched, unprivileged, and read-only. Do not install it as `/sbin/init`.
+<table>
+<tr><td bgcolor="#d94a4a">
+<strong>DEVELOPMENT STATUS</strong>
+</td></tr>
+<tr><td bgcolor="#f8eeee">
 
-## Overview
+**INTIUM is an experimental development foundation — not a production init system.** It is not ready to run as PID 1. The current daemon is explicitly launched, unprivileged, and read-only. Never install it as `/sbin/init` or use it to replace your host's init system.
 
-INTIUM is an independent Linux initialization and service-management project written in Rust. It is designed around a small, auditable control plane and one authoritative owner for lifecycle decisions.
+</td></tr>
+</table>
 
-Systemd ecosystem compatibility is an engineering constraint, not a marketing claim. Every behavior must be implemented, tested, and documented before it can be called compatible.
+## <img src="assets/icons/overview.svg" width="22" align="absmiddle" /> Overview
 
-## Current foundation
+INTIUM is an independent Linux initialization and runtime-management project written in Rust. Its long-term goal is a small, auditable control plane with one authoritative owner for lifecycle decisions.
 
-| Component | Current behavior |
-|---|---|
+Systemd ecosystem compatibility is treated as an engineering requirement—not a badge or a promise. Each behavior must be implemented, tested, and documented before it is described as compatible.
+
+## <img src="assets/icons/foundation.svg" width="22" align="absmiddle" /> What exists today
+
+| Subsystem | Current capability |
+|:--|:--|
 | Unit parser | Conservative subset of `[Unit]`, `[Service]`, and `[Install]` |
-| Validator | Selected checks; unsupported directives remain visible |
+| Validator | Selected checks; unknown directives remain visible |
 | Dependency graph | Reference checks, ordering edges, cycle detection, deterministic batches |
 | State engine | Checked in-memory transitions |
 | Event engine | Bounded FIFO queue with explicit overflow |
 | Journal | Project-specific append-only `INTIUMJ1` records |
-| Simulator | Side-effect-free plan simulation |
+| Simulator | Side-effect-free planning simulation |
 | `intiumctl` | Validate, plan, ping, version, help |
 | `intiumd` | Read-only Unix socket protocol |
 
-**This is a development foundation, not a bootable init system.** Process supervision, transaction execution, cgroups, D-Bus, service notifications, and PID 1 are not implemented.
+<table>
+<tr><td bgcolor="#d94a4a"><strong>IMPORTANT DISTINCTION</strong></td></tr>
+<tr><td bgcolor="#f8eeee">
 
-## Architecture at a glance
+The current code can parse, validate, and plan a limited set of unit files. It **does not** execute service commands, supervise processes, manage cgroups, expose systemd D-Bus, or boot a machine.
+
+</td></tr>
+</table>
+
+## <img src="assets/icons/architecture.svg" width="22" align="absmiddle" /> Architecture
+
+The current foundation is intentionally small. The target design keeps lifecycle decisions inside one manager and introduces subsystem boundaries only where they provide real value.
 
 ```mermaid
 flowchart TB
   Files["Unit files"] --> CLI["intiumctl"]
   CLI --> Core["intium-core"]
   CLI <-->|"read-only Unix socket"| Daemon["intiumd"]
-  subgraph Foundation["Current foundation"]
+  subgraph Foundation["Implemented foundation"]
     Parser["Unit parser"]
     Graph["Dependency planner"]
     State["State engine"]
@@ -67,9 +96,9 @@ flowchart TB
   Core --> Sim
 ```
 
-## Quick start
+## <img src="assets/icons/terminal.svg" width="22" align="absmiddle" /> Quick start
 
-**Requirements:** Linux, stable Rust, Cargo, Rust 1.75+.
+**Requirements:** Linux, stable Rust, and Cargo (Rust 1.75 or newer).
 
 ```sh
 git clone https://github.com/irahax/INTIUM.git
@@ -81,14 +110,14 @@ cargo clippy --workspace --all-targets
 cargo build --workspace
 ```
 
-Validate and plan examples:
+Validate and inspect a deterministic plan:
 
 ```sh
 cargo run -p intiumctl -- validate examples/base.target examples/worker.service
 cargo run -p intiumctl -- plan examples/base.target examples/worker.service
 ```
 
-Run the read-only daemon in one terminal:
+Start the development daemon in one terminal:
 
 ```sh
 cargo run -p intiumd -- --socket /tmp/intium-dev.sock
@@ -100,53 +129,70 @@ Ping it from another:
 cargo run -p intiumctl -- ping /tmp/intium-dev.sock
 ```
 
-The daemon supports only `PING`, `VERSION`, and `STATUS`. It has no service-control commands and is not the systemd D-Bus API.
+Only `PING`, `VERSION`, and `STATUS` are supported by this daemon. It is not a systemd-compatible manager API.
 
-## Documentation handbook
-
-The [INTIUM Wiki](docs/wiki/Home.md) is the project's technical handbook.
-
-| Area | Reference |
-|---|---|
-| Concepts | [Architecture](docs/wiki/Architecture.md), [Dependencies](docs/wiki/Dependencies-and-Ordering.md), [State machine](docs/wiki/State-Machine.md), [Event engine](docs/wiki/Event-Engine.md) |
-| Configuration | [Unit files](docs/wiki/Unit-Files.md), [Compatibility engineering](docs/wiki/Compatibility-Engineering.md) |
-| Interfaces | [CLI](docs/wiki/CLI-Reference.md), [IPC](docs/wiki/IPC-Protocol.md), [Journal](docs/wiki/Journal-Format.md) |
-| Operations | [Getting started](docs/wiki/Getting-Started.md), [Testing](docs/wiki/Testing.md), [Troubleshooting](docs/wiki/Troubleshooting.md), [Security](docs/wiki/Security-Model.md) |
-| Engineering | [Workflow](docs/wiki/Development-Workflow.md), [Design records](docs/wiki/Design-Records.md), [Glossary](docs/wiki/Glossary.md) |
-
-## Compatibility snapshot
+## <img src="assets/icons/compatibility.svg" width="22" align="absmiddle" /> Compatibility snapshot
 
 | Area | Status |
-|---|---|
-| Unit parsing / validation | Partial |
-| Dependency and ordering planner | Partial |
-| Process execution and supervision | Not implemented |
-| Socket / timer / path activation | Planned |
-| D-Bus `org.freedesktop.systemd1` | Planned |
-| `sd_notify` / `libsystemd` ABI | Planned |
-| cgroups v2 and resource enforcement | Planned |
-| systemd journal compatibility | Unsupported in this prototype |
-| PID 1 and boot integration | Not implemented |
+|:--|:--|
+| Unit parsing and validation | <img src="https://img.shields.io/badge/PARTIAL-d99b35?style=flat-square" alt="Partial" /> |
+| Dependency and ordering planner | <img src="https://img.shields.io/badge/PARTIAL-d99b35?style=flat-square" alt="Partial" /> |
+| Process execution and supervision | <img src="https://img.shields.io/badge/NOT%20IMPLEMENTED-777777?style=flat-square" alt="Not implemented" /> |
+| Socket, timer, and path activation | <img src="https://img.shields.io/badge/PLANNED-4777a8?style=flat-square" alt="Planned" /> |
+| D-Bus `org.freedesktop.systemd1` | <img src="https://img.shields.io/badge/PLANNED-4777a8?style=flat-square" alt="Planned" /> |
+| `sd_notify` and `libsystemd` ABI | <img src="https://img.shields.io/badge/PLANNED-4777a8?style=flat-square" alt="Planned" /> |
+| cgroups v2 and resource enforcement | <img src="https://img.shields.io/badge/PLANNED-4777a8?style=flat-square" alt="Planned" /> |
+| systemd journal compatibility | <img src="https://img.shields.io/badge/UNSUPPORTED-777777?style=flat-square" alt="Unsupported" /> |
+| PID 1 and boot integration | <img src="https://img.shields.io/badge/NOT%20IMPLEMENTED-777777?style=flat-square" alt="Not implemented" /> |
 
-See the [full compatibility matrix](SYSTEMD_COMPATIBILITY.md).
+See the [full compatibility matrix](SYSTEMD_COMPATIBILITY.md) for details and boundaries.
 
-## Principles
+## <img src="assets/icons/overview.svg" width="22" align="absmiddle" /> Documentation
+
+The repository includes a version-controlled technical handbook. It is the first place to look when investigating behavior, debugging a failure, or contributing a subsystem.
+
+| Guide | Contents |
+|:--|:--|
+| [Getting Started](docs/wiki/Getting-Started.md) | Build, run, validate, and plan |
+| [Architecture](docs/wiki/Architecture.md) | Current modules and intended control plane |
+| [Unit Files](docs/wiki/Unit-Files.md) | Parser scope, recognized keys, limitations |
+| [Dependencies and Ordering](docs/wiki/Dependencies-and-Ordering.md) | Correct dependency and ordering semantics |
+| [State Machine](docs/wiki/State-Machine.md) | Lifecycle states and transitions |
+| [Event Engine](docs/wiki/Event-Engine.md) | Bounded event delivery |
+| [Journal Format](docs/wiki/Journal-Format.md) | Record layout and validation |
+| [IPC Protocol](docs/wiki/IPC-Protocol.md) | Development socket protocol |
+| [CLI Reference](docs/wiki/CLI-Reference.md) | Available commands |
+| [Testing](docs/wiki/Testing.md) | Test strategy and regression coverage |
+| [Troubleshooting](docs/wiki/Troubleshooting.md) | Common development failures |
+| [Security Model](docs/wiki/Security-Model.md) | Trust boundaries and safeguards |
+| [Compatibility Engineering](docs/wiki/Compatibility-Engineering.md) | How compatibility is evaluated |
+| [Development Workflow](docs/wiki/Development-Workflow.md) | Contributor workflow and quality gates |
+| [Design Records](docs/wiki/Design-Records.md) | Accepted architecture decisions |
+| [Glossary](docs/wiki/Glossary.md) | Project terminology |
+
+**Start with the [Wiki Home](docs/wiki/Home.md)** for the complete handbook index.
+
+## <img src="assets/icons/roadmap.svg" width="22" align="absmiddle" /> Engineering principles
 
 - One authoritative lifecycle manager.
 - Correct semantics before surface-level compatibility.
 - Deterministic planning and explicit state transitions.
 - Bounded queues, requests, and records.
-- No silent acceptance of unsupported behavior.
+- Unsupported behavior must remain visible.
 - No host init or bootloader changes during development.
 
-## Contributing
+## <img src="assets/icons/contribute.svg" width="22" align="absmiddle" /> Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Development Workflow](docs/wiki/Development-Workflow.md). Every behavior change should include regression tests and an updated compatibility record.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Development Workflow](docs/wiki/Development-Workflow.md). Changes to behavior should include regression tests and an updated compatibility record.
+
+---
 
 <div align="center">
 
-[Repository](https://github.com/irahax/INTIUM) · [Wiki](docs/wiki/Home.md) · [Issues](https://github.com/irahax/INTIUM/issues) · [Actions](https://github.com/irahax/INTIUM/actions)
-
-<sub>Built with Rust · Designed for Linux · Developed in the open</sub>
+  <strong>INTIUM</strong><br/>
+  <sub>Built with Rust · Designed for Linux · Developed in the open</sub><br/><br/>
+  <a href="https://github.com/irahax/INTIUM/issues">Report an issue</a> ·
+  <a href="https://github.com/irahax/INTIUM/actions">CI workflows</a> ·
+  <a href="docs/wiki/Home.md">Read the handbook</a>
 
 </div>
