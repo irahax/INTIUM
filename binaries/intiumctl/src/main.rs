@@ -24,14 +24,14 @@ fn run() -> Result<(), Box<dyn Error>> {
             if paths.is_empty() {
                 return Err("usage: intiumctl validate <unit-file> [unit-file ...]".into());
             }
-            validate_files(paths).map_err(|errors| errors.join("; ").into())?;
+            validate_files(paths).map_err(|errors| std::io::Error::other(errors.join("; ")))?;
         }
         Some("plan") => {
             let paths: Vec<PathBuf> = args.map(PathBuf::from).collect();
             if paths.is_empty() {
                 return Err("usage: intiumctl plan <unit-file> [unit-file ...]".into());
             }
-            let batches = plan_files(paths).map_err(|errors| errors.join("; ").into())?;
+            let batches = plan_files(paths).map_err(|errors| std::io::Error::other(errors.join("; ")))?;
             for (index, batch) in batches.iter().enumerate() {
                 println!("batch {}: {}", index + 1, batch.join(", "));
             }
