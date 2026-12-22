@@ -8,6 +8,9 @@ edition = "2021"
 license = "MIT"
 repository = "https://github.com/irahax/INTIUM"
 rust-version = "1.75"
+description = "Experimental Linux initialization and runtime management components written in Rust."
+keywords = ["linux", "init-system", "service-manager", "systems-programming"]
+categories = ["os", "command-line-utilities"]
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
