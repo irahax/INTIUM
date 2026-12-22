@@ -629,22 +629,31 @@ mod tests {
 
     #[test]
     fn rejects_empty_or_whitespace_unit_names() {
-        assert!(parse_unit(".service", "[Service]\\nExecStart=/bin/true\\n").is_err());
-        assert!(parse_unit("worker task.service", "[Service]\\nExecStart=/bin/true\\n").is_err());
+        let source = r#"[Service]
+ExecStart=/bin/true
+"#;
+        assert!(parse_unit(".service", source).is_err());
+        assert!(parse_unit("worker task.service", source).is_err());
     }
 
     #[test]
     fn validates_environment_variable_names() {
         let valid = parse_unit(
             "worker.service",
-            "[Service]\\nExecStart=/bin/true\\nEnvironment=WORKER_MODE=fast\\n",
+            r#"[Service]
+ExecStart=/bin/true
+Environment=WORKER_MODE=fast
+"#,
         )
         .expect("valid environment parses");
         assert!(valid.validate().is_empty());
 
         let invalid = parse_unit(
             "worker.service",
-            "[Service]\\nExecStart=/bin/true\\nEnvironment=9WORKER=fast\\n",
+            r#"[Service]
+ExecStart=/bin/true
+Environment=9WORKER=fast
+"#,
         )
         .expect("environment is retained for validation");
         assert!(invalid
@@ -657,17 +666,21 @@ mod tests {
     fn strips_only_unquoted_unescaped_comments() {
         let unit = parse_unit(
             "comments.target",
-            "[Unit]\\nDescription=literal#hash\\n",
+            r#"[Unit]
+Description=literal#hash
+"#,
         )
         .expect("unit parses");
         assert_eq!(unit.description.as_deref(), Some("literal#hash"));
 
         let unit = parse_unit(
             "comments.target",
-            "[Unit]\\nDescription=quoted \\"# value\\" # trailing comment\\n",
+            r##"[Unit]
+Description=quoted "# value" # trailing comment
+"##,
         )
         .expect("quoted comment marker parses");
-        assert_eq!(unit.description.as_deref(), Some("quoted \\"# value\\""));
+        assert_eq!(unit.description.as_deref(), Some("quoted \"# value\""));
     }
 
     #[test]
