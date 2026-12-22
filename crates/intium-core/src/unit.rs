@@ -36,7 +36,14 @@ pub enum UnitKind {
 impl UnitKind {
     /// Infer a unit kind from its filename suffix.
     pub fn from_name(name: &str) -> Option<Self> {
-        let suffix = name.rsplit_once('.')?.1;
+        let (stem, suffix) = name.rsplit_once('.')?;
+        if stem.is_empty()
+            || stem.chars().any(|character| {
+                character.is_whitespace() || character.is_control() || character == '/'
+            })
+        {
+            return None;
+        }
         match suffix {
             "service" => Some(Self::Service),
             "target" => Some(Self::Target),
@@ -221,10 +228,14 @@ impl UnitConfig {
     /// Return validation findings without changing the parsed unit.
     pub fn validate(&self) -> Vec<ValidationIssue> {
         let mut findings = Vec::new();
-        if self.id.is_empty() || self.id.contains('/') || self.id.contains('\\') {
+        if self.id.is_empty()
+            || self.id.contains('/')
+            || self.id.contains('\\')
+            || UnitKind::from_name(&self.id) != Some(self.kind)
+        {
             findings.push(ValidationIssue::error(
                 0,
-                "unit identifier must be a filename, not a path",
+                "unit identifier must be a valid filename matching its declared kind",
             ));
         }
         if let Some(service) = &self.service {
@@ -252,10 +263,13 @@ impl UnitConfig {
                 ));
             }
             for item in &service.environment {
-                if !item.contains('=') || item.starts_with('=') {
+                let valid_key = item
+                    .split_once('=')
+                    .is_some_and(|(key, _)| valid_environment_key(key));
+                if !valid_key {
                     findings.push(ValidationIssue::error(
                         0,
-                        "Environment= entries must use KEY=VALUE form",
+                        "Environment= must contain one valid KEY=VALUE assignment",
                     ));
                 }
             }
@@ -533,6 +547,12 @@ fn set_or_append_command(target: &mut Vec<String>, value: &str) {
 fn non_empty(value: &str) -> Option<String> {
     (!value.is_empty()).then(|| value.to_owned())
 }
+
+fn valid_environment_key(key: &str) -> bool {
+    let mut characters = key.chars();
+    matches!(characters.next(), Some('A'..='Z' | 'a'..='z' | '_'))
+        && characters.all(|character| character.is_ascii_alphanumeric() || character == '_')
+}
 fn parse_bool(value: &str) -> Option<bool> {
     match value {
         "yes" | "true" | "1" => Some(true),
@@ -606,6 +626,54 @@ pub fn unit_summary(unit: &UnitConfig) -> BTreeMap<&'static str, usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rejects_empty_or_whitespace_unit_names() {
+        assert!(parse_unit(".service", "[Service]\\nExecStart=/bin/true\\n").is_err());
+        assert!(parse_unit("worker task.service", "[Service]\\nExecStart=/bin/true\\n").is_err());
+    }
+
+    #[test]
+    fn validates_environment_variable_names() {
+        let valid = parse_unit(
+            "worker.service",
+            "[Service]\\nExecStart=/bin/true\\nEnvironment=WORKER_MODE=fast\\n",
+        )
+        .expect("valid environment parses");
+        assert!(valid.validate().is_empty());
+
+        let invalid = parse_unit(
+            "worker.service",
+            "[Service]\\nExecStart=/bin/true\\nEnvironment=9WORKER=fast\\n",
+        )
+        .expect("environment is retained for validation");
+        assert!(invalid
+            .validate()
+            .iter()
+            .any(|issue| issue.message.contains("valid KEY=VALUE")));
+    }
+
+    #[test]
+    fn strips_only_unquoted_unescaped_comments() {
+        let unit = parse_unit(
+            "comments.target",
+            "[Unit]\\nDescription=literal#hash\\n",
+        )
+        .expect("unit parses");
+        assert_eq!(unit.description.as_deref(), Some("literal#hash"));
+
+        let unit = parse_unit(
+            "comments.target",
+            "[Unit]\\nDescription=quoted \\"# value\\" # trailing comment\\n",
+        )
+        .expect("quoted comment marker parses");
+        assert_eq!(unit.description.as_deref(), Some("quoted \\"# value\\""));
+    }
+
+    #[test]
+    fn rejects_duration_overflow() {
+        assert_eq!(parse_duration("18446744073709551615h"), None);
+    }
 
     #[test]
     fn parses_service_and_preserves_unknown_directive() {
