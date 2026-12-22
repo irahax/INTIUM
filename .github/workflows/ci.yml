@@ -47,5 +47,37 @@ jobs:
         run: cargo clippy --locked --workspace --all-targets
       - name: Build workspace
         run: cargo build --locked --workspace
+      - name: Smoke-test CLI and local daemon
+        run: |
+          set -euo pipefail
+          ./target/debug/intiumctl --help
+          ./target/debug/intiumctl version
+          ./target/debug/intiumctl validate examples/base.target examples/worker.service
+          ./target/debug/intiumctl plan examples/base.target examples/worker.service
+
+          runtime_dir="$(mktemp -d)"
+          socket_path="$runtime_dir/intium.sock"
+          daemon_pid=""
+          cleanup() {
+            if [ -n "$daemon_pid" ] && kill -0 "$daemon_pid" 2>/dev/null; then
+              kill "$daemon_pid" 2>/dev/null || true
+              wait "$daemon_pid" 2>/dev/null || true
+            fi
+            rm -rf "$runtime_dir"
+          }
+          trap cleanup EXIT
+
+          ./target/debug/intiumd --socket "$socket_path" --once &
+          daemon_pid=$!
+          for attempt in $(seq 1 50); do
+            if [ -S "$socket_path" ]; then
+              break
+            fi
+            sleep 0.1
+          done
+          test -S "$socket_path"
+          ./target/debug/intiumctl ping "$socket_path"
+          wait "$daemon_pid"
+          daemon_pid=""
       - name: Build documentation
         run: cargo doc --locked --workspace --no-deps
