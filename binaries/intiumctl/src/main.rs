@@ -37,9 +37,7 @@ fn run() -> Result<(), Box<dyn Error>> {
             }
         }
         Some("ping") => {
-            let path = args
-                .next()
-                .unwrap_or_else(|| "/tmp/intium.sock".to_owned());
+            let path = args.next().unwrap_or_else(|| "/tmp/intium.sock".to_owned());
             if args.next().is_some() {
                 return Err("usage: intiumctl ping [unix-socket-path]".into());
             }
