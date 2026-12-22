@@ -32,7 +32,8 @@ Document checks not run and why.
 
 ## Documentation checklist
 
-Update relevant wiki page, compatibility matrix, architecture, threat model, roadmap, and tests when their boundaries change.
+- Verify documentation claims against the implementation and keep examples consistent with the current interface.
+- Update relevant wiki page, compatibility matrix, architecture, threat model, roadmap, and tests when their boundaries change.
 
 ## Pull request contents
 
