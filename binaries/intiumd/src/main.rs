@@ -168,7 +168,10 @@ mod tests {
         fs::remove_file(&path).expect("remove original socket");
         fs::write(&path, b"replacement").expect("create replacement file");
         drop(cleanup);
-        assert_eq!(fs::read(&path).expect("replacement remains"), b"replacement");
+        assert_eq!(
+            fs::read(&path).expect("replacement remains"),
+            b"replacement"
+        );
         let _ = fs::remove_file(path);
     }
 
@@ -187,7 +190,9 @@ mod tests {
         let (mut client, server) = UnixStream::pair().expect("socket pair");
         let server_thread = std::thread::spawn(|| handle_client(server).expect("handle request"));
         client.write_all(b"PING\n").expect("send request");
-        client.shutdown(std::net::Shutdown::Write).expect("finish request");
+        client
+            .shutdown(std::net::Shutdown::Write)
+            .expect("finish request");
         let mut response = String::new();
         client.read_to_string(&mut response).expect("read response");
         server_thread.join().expect("server thread");
@@ -199,7 +204,9 @@ mod tests {
         let (mut client, server) = UnixStream::pair().expect("socket pair");
         let server_thread = std::thread::spawn(|| handle_client(server).expect("handle request"));
         client.write_all(&[0xff]).expect("send invalid UTF-8");
-        client.shutdown(std::net::Shutdown::Write).expect("finish request");
+        client
+            .shutdown(std::net::Shutdown::Write)
+            .expect("finish request");
         let mut response = String::new();
         client.read_to_string(&mut response).expect("read response");
         server_thread.join().expect("server thread");
