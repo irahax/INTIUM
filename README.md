@@ -11,7 +11,7 @@
     <img src="https://img.shields.io/badge/Rust-stable-d94a4a?style=flat-square&logo=rust&logoColor=white" alt="Rust stable" />
     <img src="https://img.shields.io/badge/platform-Linux-292a31?style=flat-square&logo=linux&logoColor=white" alt="Linux" />
     <img src="https://img.shields.io/github/license/irahax/INTIUM?style=flat-square&color=292a31" alt="License" />
-    <img src="https://img.shields.io/github/last-commit/irahax/INTIUM/development/foundation?style=flat-square&color=d94a4a" alt="Last commit" />
+    <img src="https://img.shields.io/github/last-commit/irahax/INTIUM/main?style=flat-square&color=d94a4a" alt="Last commit" />
   </p>
   <p>
     <img src="https://img.shields.io/github/languages/top/irahax/INTIUM?style=flat-square&color=d94a4a" alt="Top language" />
@@ -24,7 +24,9 @@
     <a href="ARCHITECTURE.md">Architecture</a> ·
     <a href="SYSTEMD_COMPATIBILITY.md">Compatibility</a> ·
     <a href="ROADMAP.md">Roadmap</a> ·
-    <a href="THREAT_MODEL.md">Security</a>
+    <a href="THREAT_MODEL.md">Security</a> ·
+    <a href="SECURITY.md">Security Policy</a> ·
+    <a href="ROADMAP.md">Roadmap</a>
   </p>
 
 </div>
@@ -103,7 +105,6 @@ flowchart TB
 ```sh
 git clone https://github.com/irahax/INTIUM.git
 cd INTIUM
-git switch development/foundation
 cargo fmt --all -- --check
 cargo test --workspace --all-targets
 cargo clippy --workspace --all-targets
@@ -171,6 +172,12 @@ The repository includes a version-controlled technical handbook. It is the first
 | [Glossary](docs/wiki/Glossary.md) | Project terminology |
 
 **Start with the [Wiki Home](docs/wiki/Home.md)** for the complete handbook index.
+
+## Project policies
+
+- [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Support](SUPPORT.md)
+- [Security Policy](SECURITY.md) · [Threat Model](THREAT_MODEL.md) · [Accessibility](ACCESSIBILITY.md)
+- [Release Process](RELEASE_PROCESS.md)
 
 ## <img src="assets/icons/roadmap.svg" width="22" align="absmiddle" /> Engineering principles
 
