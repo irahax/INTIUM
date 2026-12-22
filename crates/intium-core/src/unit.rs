@@ -39,7 +39,7 @@ impl UnitKind {
         let (stem, suffix) = name.rsplit_once('.')?;
         if stem.is_empty()
             || stem.chars().any(|character| {
-                character.is_whitespace() || character.is_control() || character == '/'
+                character.is_whitespace() || character.is_control() || character == '/' || character == '\\'
             })
         {
             return None;
