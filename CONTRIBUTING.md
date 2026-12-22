@@ -7,6 +7,7 @@ INTIUM is an early-stage systems project. Correctness, explicit scope, and revie
 Install stable Rust and Cargo, then run:
 
 ```sh
+cargo fmt --all
 cargo fmt --all -- --check
 cargo test --workspace --all-targets
 cargo clippy --workspace --all-targets

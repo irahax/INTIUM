@@ -25,6 +25,7 @@ INTIUM is being developed as a modular system with one authoritative lifecycle c
 Requirements: stable Rust and Cargo (minimum Rust 1.75).
 
 ```sh
+cargo fmt --all
 cargo fmt --all -- --check
 cargo test --workspace --all-targets
 cargo clippy --workspace --all-targets
