@@ -26,7 +26,7 @@
     <a href="ROADMAP.md">Roadmap</a> ·
     <a href="THREAT_MODEL.md">Security</a> ·
     <a href="SECURITY.md">Security Policy</a> ·
-    <a href="ROADMAP.md">Roadmap</a>
+    <a href="CODE_OF_CONDUCT.md">Code of Conduct</a>
   </p>
 
 </div>
