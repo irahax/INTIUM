@@ -195,6 +195,18 @@ mod tests {
     }
 
     #[test]
+    fn rejects_invalid_utf8_requests() {
+        let (mut client, server) = UnixStream::pair().expect("socket pair");
+        let server_thread = std::thread::spawn(|| handle_client(server).expect("handle request"));
+        client.write_all(&[0xff]).expect("send invalid UTF-8");
+        client.shutdown(std::net::Shutdown::Write).expect("finish request");
+        let mut response = String::new();
+        client.read_to_string(&mut response).expect("read response");
+        server_thread.join().expect("server thread");
+        assert_eq!(response, "ERR invalid_utf8\n");
+    }
+
+    #[test]
     fn rejects_oversized_requests() {
         let (mut client, server) = UnixStream::pair().expect("socket pair");
         let server_thread = std::thread::spawn(|| handle_client(server).expect("handle request"));
