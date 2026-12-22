@@ -10,20 +10,20 @@ INTIUM currently consists of a Rust library, a CLI, and an explicitly launched d
 
 | Capability | Status | Boundary |
 |---|---|---|
-| Unit parsing | Partial | Basic line-oriented subset |
+| Unit parsing | Partial | Basic line-oriented subset; rejects empty/whitespace names and validates environment keys |
 | Validation | Partial | Selected checks and diagnostics |
 | Unknown directives | Implemented | Preserved with source information |
 | Unit kind inference | Partial | Selected suffixes |
 | Dependency references | Partial | Checked against supplied closed set |
-| Ordering graph | Implemented | After/Before edges |
+| Ordering graph | Implemented | Validates unit inputs; After/Before edges; deterministic ordered frontier |
 | Cycle detection | Implemented | Cycles prevent planning |
 | Deterministic batches | Implemented | Stable topological output |
 | Lifecycle state | Partial | In-memory checked transitions |
 | Event queue | Partial | Bounded FIFO primitive |
-| Journal | Partial | INTIUM-specific append-only format |
+| Journal | Partial | INTIUM-specific append-only format; contiguous sequence checks and append rollback; no rotation/replay |
 | Simulation | Implemented | No external side effects |
-| CLI | Partial | validate, plan, ping, version, help |
-| IPC daemon | Partial | Read-only local protocol |
+| CLI | Partial | Aggregated validate/plan diagnostics; bounded ping response and timeout |
+| IPC daemon | Partial | Read-only one-command protocol; 256-byte request limit, timeouts, 0600 socket, identity-aware cleanup |
 
 ## Not implemented
 

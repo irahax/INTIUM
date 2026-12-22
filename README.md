@@ -106,9 +106,10 @@ flowchart TB
 git clone https://github.com/irahax/INTIUM.git
 cd INTIUM
 cargo fmt --all -- --check
-cargo test --workspace --all-targets
-cargo clippy --workspace --all-targets
-cargo build --workspace
+cargo test --locked --workspace --all-targets
+cargo clippy --locked --workspace --all-targets
+cargo build --locked --workspace
+cargo doc --locked --workspace --no-deps
 ```
 
 Validate and inspect a deterministic plan:

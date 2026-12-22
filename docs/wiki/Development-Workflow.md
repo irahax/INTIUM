@@ -22,9 +22,10 @@
 ```sh
 cargo fmt --all
 cargo fmt --all -- --check
-cargo test --workspace --all-targets
-cargo clippy --workspace --all-targets
-cargo build --workspace
+cargo test --locked --workspace --all-targets
+cargo clippy --locked --workspace --all-targets
+cargo build --locked --workspace
+cargo doc --locked --workspace --no-deps
 ```
 
 Document checks not run and why.

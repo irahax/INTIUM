@@ -9,6 +9,11 @@ All notable changes to INTIUM are documented here. The project is experimental; 
 - Enabled automated dependency update proposals for Cargo and GitHub Actions.
 - Improved CI checks and Rust workspace package metadata.
 - Corrected README references to the default branch.
+- Hardened journal recovery with contiguous sequence validation and rollback after failed appends.
+- Tightened unit-name and environment-key validation, and rejected invalid graph inputs before planning.
+- Optimized deterministic dependency batching.
+- Bounded local IPC requests, added explicit invalid-input responses, and made client failures non-fatal to the daemon.
+- Made socket cleanup identity-aware and improved CLI error aggregation and ping validation.
 
 ## 0.1.0 — Development foundation
 

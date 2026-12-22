@@ -10,7 +10,7 @@ Milestones are complete only when implementation, tests, and limitations have be
 - [x] Checked lifecycle transitions and bounded event queue.
 - [x] Append-only project journal and side-effect-free simulator.
 - [x] Development CLI, read-only Unix socket daemon, documentation, and CI.
-- [ ] Execute CI on GitHub and inspect results.
+- [x] Execute CI on GitHub and inspect results.
 
 ## M1 — Model and parser correctness
 - [ ] Formal unit grammar and supported-directive registry.
