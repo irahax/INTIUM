@@ -20,9 +20,9 @@ mod tests {
 
     #[test]
     fn rejects_whitespace_and_multiple_commands() {
-        assert!(handle_request(" PING\\n").starts_with("ERR"));
-        assert!(handle_request("PING\\nVERSION").starts_with("ERR"));
-        assert!(handle_request("PING\\n\\n").starts_with("ERR"));
+        assert!(handle_request(" PING\n").starts_with("ERR"));
+        assert!(handle_request("PING\nVERSION").starts_with("ERR"));
+        assert!(handle_request("PING\n\n").starts_with("ERR"));
     }
 
     #[test]
