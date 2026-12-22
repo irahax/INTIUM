@@ -261,6 +261,26 @@ mod tests {
     }
 
     #[test]
+    fn independent_units_share_a_sorted_deterministic_batch() {
+        let zulu = parse("zulu.target", "[Unit]\\nDescription=Zulu\\n");
+        let alpha = parse("alpha.target", "[Unit]\\nDescription=Alpha\\n");
+        let middle = parse("middle.target", "[Unit]\\nDescription=Middle\\n");
+
+        let first = UnitGraph::from_units([zulu.clone(), alpha.clone(), middle.clone()])
+            .expect("graph builds");
+        let second = UnitGraph::from_units([middle, zulu, alpha])
+            .expect("graph builds");
+
+        let expected = vec![vec![
+            "alpha.target".to_owned(),
+            "middle.target".to_owned(),
+            "zulu.target".to_owned(),
+        ]];
+        assert_eq!(first.topological_batches().expect("plan resolves"), expected);
+        assert_eq!(second.topological_batches().expect("plan resolves"), expected);
+    }
+
+    #[test]
     fn detects_ordering_cycles() {
         let first = parse("first.target", "[Unit]\nAfter=second.target\n");
         let second = parse("second.target", "[Unit]\nAfter=first.target\n");
