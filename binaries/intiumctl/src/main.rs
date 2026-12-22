@@ -1,3 +1,5 @@
+//! Command-line interface for validating and planning INTIUM unit files.
+
 use intium_core::graph::UnitGraph;
 use intium_core::unit::{parse_unit_file, ValidationSeverity};
 use std::error::Error;

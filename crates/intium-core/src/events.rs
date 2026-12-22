@@ -6,13 +6,21 @@ use std::collections::VecDeque;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EventKind {
     /// A unit entered a new lifecycle state.
-    StateChanged { from: String, to: String },
+    StateChanged {
+        /// Previous lifecycle state.
+        from: String,
+        /// New lifecycle state.
+        to: String,
+    },
     /// A planned job was queued.
     JobQueued,
     /// A job completed successfully.
     JobCompleted,
     /// A job failed.
-    JobFailed { reason: String },
+    JobFailed {
+        /// Human-readable failure reason.
+        reason: String,
+    },
 }
 
 /// One event associated with a unit identifier.

@@ -1,3 +1,5 @@
+//! Unprivileged read-only Unix socket daemon for INTIUM development.
+
 use intium_core::protocol::handle_request;
 use std::error::Error;
 use std::fs;

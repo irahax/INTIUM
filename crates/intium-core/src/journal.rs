@@ -101,7 +101,7 @@ fn read_records_from(file: &mut File) -> io::Result<Vec<JournalRecord>> {
             _ => unreachable!("a one-byte read cannot exceed one byte"),
         }
         let length = u32::from_be_bytes(length_bytes) as usize;
-        if length > MAX_RECORD_SIZE || length < 22 {
+        if !(22..=MAX_RECORD_SIZE).contains(&length) {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid journal frame length"));
         }
         let mut payload = vec![0u8; length];

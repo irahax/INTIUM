@@ -19,7 +19,14 @@ pub enum GraphError {
     /// Two input files declared the same unit identifier.
     DuplicateUnit(String),
     /// A relation points to a unit absent from the supplied set.
-    MissingReference { unit: String, directive: String, reference: String },
+    MissingReference {
+        /// Unit declaring the reference.
+        unit: String,
+        /// Directive that contains the reference.
+        directive: String,
+        /// Referenced unit that was not present.
+        reference: String,
+    },
     /// The ordering graph contains a directed cycle.
     OrderingCycle(Vec<String>),
 }
