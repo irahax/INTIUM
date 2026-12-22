@@ -21,6 +21,9 @@ Inspect with `ls -l` and `file`. The daemon refuses to replace existing paths. V
 ## Ping cannot connect
 Check daemon process, matching socket path, filesystem permissions, and daemon stderr.
 
+## Unsupported IPC request
+The development daemon currently supports only `PING`, `VERSION`, and `STATUS`. Other request types are not implemented; use the documented protocol rather than assuming systemd or general-purpose IPC compatibility.
+
 ## Invalid journal
 Preserve a copy. The reader rejects bad magic, frame lengths, truncation, invalid UTF-8, and trailing bytes. Do not edit bytes in place.
 
