@@ -1,0 +1,60 @@
+name: Bug report
+description: Report a reproducible problem in an existing INTIUM capability.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the current project status first. Do not use this form to report security vulnerabilities; follow SECURITY.md.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the problem and the behavior you expected.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: INTIUM version or commit
+      placeholder: "main @ commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Linux distribution, version, and architecture.
+    validations:
+      required: true
+  - type: input
+    id: rust
+    attributes:
+      label: Rust toolchain
+      placeholder: "rustc --version"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the exact command and minimal input files.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Relevant output
+      description: Remove secrets and personal information before posting.
+      render: text
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety checks
+      options:
+        - label: I tested only in an environment I own or am authorized to use.
+          required: true
+        - label: I understand INTIUM is not ready to run as PID 1.
+          required: true
