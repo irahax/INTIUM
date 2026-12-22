@@ -27,4 +27,4 @@ Most executable regression tests live beside their module in `crates/intium-core
 | Daemon | Permissions, existing path refusal, request size, invalid UTF-8, per-client failures, identity-aware cleanup |
 | CLI | Aggregated invalid-file diagnostics, exit codes, deterministic dependency output, ping response validation |
 
-Compatibility fixtures should pin systemd version, input, expected normalized result, diagnostics, and intentional deviations. Never report an unexecuted check as passing. QEMU boot testing is future work; do not test on the host boot path.
+CI also smoke-tests the built CLI against the repository examples and starts the unprivileged daemon in a temporary directory to verify a real PING/PONG exchange. Compatibility fixtures should pin systemd version, input, expected normalized result, diagnostics, and intentional deviations. Never report an unexecuted check as passing. QEMU boot testing is future work; do not test on the host boot path.
