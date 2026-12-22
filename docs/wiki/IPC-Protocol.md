@@ -5,9 +5,11 @@ The development daemon exposes a small line-oriented Unix domain stream protocol
 ## Transport
 - Unix stream socket, mode 0600.
 - One request per connection.
-- UTF-8 request.
-- Server reads at most 4096 bytes.
-- Read timeout: 2 seconds.
+- One exact uppercase command per connection, optionally terminated by a single newline.
+- UTF-8 request, limited to 256 bytes.
+- Read and write timeouts: 2 seconds.
+- Oversized and invalid UTF-8 requests receive explicit errors.
+- A failed or timed-out client connection does not terminate the daemon.
 - Existing filesystem paths are never replaced.
 
 ## Requests
