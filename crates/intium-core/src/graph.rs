@@ -198,8 +198,8 @@ mod tests {
 
     #[test]
     fn before_creates_ordering_edge() {
-        let first = parse("first.target", "[Unit]\\nBefore=second.target\\n");
-        let second = parse("second.target", "[Unit]\\n");
+        let first = parse("first.target", "[Unit]\nBefore=second.target\n");
+        let second = parse("second.target", "[Unit]\n");
         let graph = UnitGraph::from_units([second, first]).expect("graph builds");
         assert_eq!(
             graph.topological_batches().expect("plan resolves"),
@@ -212,7 +212,7 @@ mod tests {
 
     #[test]
     fn rejects_invalid_units_before_planning() {
-        let invalid = parse("broken.service", "[Service]\\nType=simple\\n");
+        let invalid = parse("broken.service", "[Service]\nType=simple\n");
         assert!(matches!(
             UnitGraph::from_units([invalid]),
             Err(GraphError::InvalidUnit { .. })
@@ -221,8 +221,8 @@ mod tests {
 
     #[test]
     fn rejects_duplicate_unit_identifiers() {
-        let first = parse("same.target", "[Unit]\\nDescription=first\\n");
-        let second = parse("same.target", "[Unit]\\nDescription=second\\n");
+        let first = parse("same.target", "[Unit]\nDescription=first\n");
+        let second = parse("same.target", "[Unit]\nDescription=second\n");
         assert_eq!(
             UnitGraph::from_units([first, second]).expect_err("duplicate is rejected"),
             GraphError::DuplicateUnit("same.target".to_owned())
