@@ -192,9 +192,8 @@ fn scan_records_from(
         let mut payload = vec![0u8; length];
         file.read_exact(&mut payload)?;
         let record = decode_record(&payload)?;
-        let expected_sequence = previous_sequence.map_or(Some(1), |previous: u64| {
-            previous.checked_add(1)
-        });
+        let expected_sequence =
+            previous_sequence.map_or(Some(1), |previous: u64| previous.checked_add(1));
         if expected_sequence != Some(record.sequence) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
