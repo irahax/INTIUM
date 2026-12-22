@@ -45,12 +45,13 @@ impl Journal {
             file.write_all(MAGIC)?;
             file.sync_all()?;
         }
-        let records = read_records_from(&mut file)?;
-        let next_sequence = records.last().map_or(Ok(1), |record| {
-            record.sequence.checked_add(1).ok_or_else(|| {
+        let last_sequence = read_last_sequence_from(&mut file)?;
+        let next_sequence = match last_sequence {
+            Some(sequence) => sequence.checked_add(1).ok_or_else(|| {
                 io::Error::new(io::ErrorKind::InvalidData, "journal sequence exhausted")
-            })
-        })?;
+            })?,
+            None => 1,
+        };
         file.seek(SeekFrom::End(0))?;
         Ok(Self {
             file,
@@ -143,6 +144,27 @@ impl Journal {
 }
 
 fn read_records_from(file: &mut File) -> io::Result<Vec<JournalRecord>> {
+    let mut records = Vec::new();
+    scan_records_from(file, |record| {
+        records.push(record);
+        Ok(())
+    })?;
+    Ok(records)
+}
+
+fn read_last_sequence_from(file: &mut File) -> io::Result<Option<u64>> {
+    let mut last_sequence = None;
+    scan_records_from(file, |record| {
+        last_sequence = Some(record.sequence);
+        Ok(())
+    })?;
+    Ok(last_sequence)
+}
+
+fn scan_records_from(
+    file: &mut File,
+    mut consume: impl FnMut(JournalRecord) -> io::Result<()>,
+) -> io::Result<()> {
     file.seek(SeekFrom::Start(0))?;
     let mut magic = [0u8; 8];
     file.read_exact(&mut magic)?;
@@ -152,7 +174,7 @@ fn read_records_from(file: &mut File) -> io::Result<Vec<JournalRecord>> {
             "unrecognized INTIUM journal header",
         ));
     }
-    let mut records = Vec::new();
+    let mut previous_sequence = None;
     loop {
         let mut length_bytes = [0u8; 4];
         match file.read(&mut length_bytes[..1])? {
@@ -170,18 +192,18 @@ fn read_records_from(file: &mut File) -> io::Result<Vec<JournalRecord>> {
         let mut payload = vec![0u8; length];
         file.read_exact(&mut payload)?;
         let record = decode_record(&payload)?;
-        let expected_sequence = records.last().map_or(Some(1), |previous: &JournalRecord| {
-            previous.sequence.checked_add(1)
-        });
+        let expected_sequence =
+            previous_sequence.map_or(Some(1), |previous: u64| previous.checked_add(1));
         if expected_sequence != Some(record.sequence) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "journal sequence is not contiguous",
             ));
         }
-        records.push(record);
+        previous_sequence = Some(record.sequence);
+        consume(record)?;
     }
-    Ok(records)
+    Ok(())
 }
 
 fn decode_record(payload: &[u8]) -> io::Result<JournalRecord> {
@@ -304,6 +326,13 @@ mod tests {
         assert_eq!(
             Journal::read_all(&path)
                 .expect_err("non-contiguous sequence is rejected")
+                .kind(),
+            io::ErrorKind::InvalidData
+        );
+        assert_eq!(
+            Journal::open(&path)
+                .err()
+                .expect("open rejects non-contiguous sequence")
                 .kind(),
             io::ErrorKind::InvalidData
         );

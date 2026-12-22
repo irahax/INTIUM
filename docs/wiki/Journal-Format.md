@@ -10,7 +10,7 @@ The current journal is project-specific and append-only. It is not compatible wi
 - 4-byte big-endian frame length
 - payload: sequence (u64), Unix milliseconds timestamp (u64), event length (u16), event UTF-8 bytes, detail length (u32), detail UTF-8 bytes
 
-All integers use big-endian encoding. Record size is bounded. Readers reject malformed headers, invalid frame sizes, truncation, invalid UTF-8, and trailing bytes. Append syncs record data before returning.
+All integers use big-endian encoding. Record size is bounded. Readers reject malformed headers, invalid frame sizes, truncation, invalid UTF-8, non-contiguous sequence numbers, and trailing bytes. Opening a journal scans records one at a time and retains only the last sequence number for recovery; `read_all` intentionally materializes the requested record list. Append syncs record data before returning and rolls back a failed write where possible.
 
 ## Limitations
 
