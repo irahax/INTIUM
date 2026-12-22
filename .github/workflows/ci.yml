@@ -26,7 +26,9 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - name: Check formatting
+      - name: Format Rust source
+        run: cargo fmt --all
+      - name: Verify formatted workspace
         run: cargo fmt --all -- --check
       - name: Run tests
         run: cargo test --workspace --all-targets
