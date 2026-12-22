@@ -634,6 +634,7 @@ ExecStart=/bin/true
 "#;
         assert!(parse_unit(".service", source).is_err());
         assert!(parse_unit("worker task.service", source).is_err());
+        assert!(parse_unit(r"worker\\task.service", source).is_err());
     }
 
     #[test]
