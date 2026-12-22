@@ -1,0 +1,46 @@
+name: Maintenance format and verification
+
+on:
+  push:
+    branches:
+      - maintenance/format-and-ci
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: maintenance-format-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: maintenance/format-and-ci
+      - name: Install stable Rust components
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Format Rust workspace
+        run: cargo fmt --all
+      - name: Commit formatting changes
+        run: |
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- '*.rs'
+            git commit -m "style: format Rust workspace"
+            git push origin HEAD:maintenance/format-and-ci
+          fi
+      - name: Run tests
+        run: cargo test --locked --workspace --all-targets
+      - name: Run Clippy
+        run: cargo clippy --locked --workspace --all-targets
+      - name: Build workspace
+        run: cargo build --locked --workspace
+      - name: Build documentation
+        run: cargo doc --locked --workspace --no-deps
