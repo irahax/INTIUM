@@ -37,12 +37,36 @@ fn run() -> Result<(), Box<dyn Error>> {
                 println!("batch {}: {}", index + 1, batch.join(", "));
             }
         }
-        Some("ping") => {
-            let path = args.next().unwrap_or_else(|| "/tmp/intium.sock".to_owned());
-            if args.next().is_some() {
-                return Err("usage: intiumctl ping [unix-socket-path]".into());
+        Some(
+            verb @ ("ping" | "list" | "status" | "start" | "stop" | "restart" | "enable"
+            | "disable" | "logs" | "reload" | "shutdown"),
+        ) => {
+            let mut rest: Vec<String> = args.collect();
+            let socket = match rest.iter().position(|a| a == "--socket") {
+                Some(index) if index + 1 < rest.len() => {
+                    let path = rest.remove(index + 1);
+                    rest.remove(index);
+                    path
+                }
+                Some(_) => return Err("--socket requires a path".into()),
+                // `ping PATH` is the original form and keeps working.
+                None if verb == "ping" && rest.len() == 1 => rest.remove(0),
+                None => intium_core::paths::socket()?.to_string_lossy().into_owned(),
+            };
+            if rest.len() > 1 {
+                return Err(format!("usage: intiumctl {verb} [unit]").into());
             }
-            print!("{}", ping_socket(&path)?);
+            let mut request = verb.to_ascii_uppercase();
+            if let Some(unit) = rest.first() {
+                request = format!("{request} {unit}");
+            }
+            if intium_core::protocol::parse_request(&request).is_none() {
+                return Err(format!(
+                    "invalid usage of '{verb}' (unit names look like web.service)"
+                )
+                .into());
+            }
+            print!("{}", send_request(&socket, &request)?);
         }
         Some("help") | Some("--help") | Some("-h") | None => print_help(),
         Some(other) => return Err(format!("unknown command: {other}; run intiumctl help").into()),
@@ -124,39 +148,41 @@ fn plan_files(paths: Vec<PathBuf>) -> Result<Vec<Vec<String>>, Vec<String>> {
         .map_err(|error| vec![error.to_string()])
 }
 
-fn ping_socket(path: &str) -> Result<String, Box<dyn Error>> {
+fn send_request(path: &str, request: &str) -> Result<String, Box<dyn Error>> {
+    const LIMIT: u64 = 1024 * 1024;
     let mut stream = UnixStream::connect(path).map_err(|error| {
         std::io::Error::new(
             error.kind(),
-            format!("cannot connect to INTIUM socket '{}': {error}", path),
+            format!("cannot connect to intiumd at '{path}' (is it running?): {error}"),
         )
     })?;
-    stream.set_read_timeout(Some(Duration::from_secs(2)))?;
-    stream.set_write_timeout(Some(Duration::from_secs(2)))?;
-    stream.write_all(b"PING\n")?;
+    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(5)))?;
+    stream.write_all(format!("{request}\n").as_bytes())?;
     stream.shutdown(std::net::Shutdown::Write)?;
 
     let mut response = Vec::new();
-    (&mut stream).take(1025).read_to_end(&mut response)?;
-    if response.len() > 1024 {
-        return Err("INTIUM socket response exceeds 1024 bytes".into());
-    }
+    (&mut stream).take(LIMIT).read_to_end(&mut response)?;
     let response = String::from_utf8(response)?;
-    if response != "PONG\n" {
-        return Err(format!("unexpected INTIUM ping response: {}", response.trim()).into());
+    // Log output is arbitrary text, so only other replies can carry errors.
+    match response.strip_prefix("ERR ") {
+        Some(error) if !request.starts_with("LOGS ") => Err(error.trim_end().into()),
+        _ => Ok(response),
     }
-    Ok(response)
 }
 
 fn print_help() {
     println!(
-        "INTIUM development control tool\n\
-         Usage:\n\
-         intiumctl validate <unit-file> [unit-file ...]\n\
-         intiumctl plan <unit-file> [unit-file ...]\n\
-         intiumctl ping [unix-socket-path]\n\
-         intiumctl version\n\n\
-         This prototype does not control system services or replace systemd."
+        "INTIUM control tool\n\
+         Offline:\n\
+         \x20 intiumctl validate <unit-file> [unit-file ...]\n\
+         \x20 intiumctl plan <unit-file> [unit-file ...]\n\
+         Talking to intiumd (add --socket PATH to override):\n\
+         \x20 intiumctl list | status [unit] | logs <unit>\n\
+         \x20 intiumctl start | stop | restart <unit>\n\
+         \x20 intiumctl enable | disable <unit>\n\
+         \x20 intiumctl reload | shutdown | ping | version\n\n\
+         INTIUM manages your own user services. It does not replace systemd."
     );
 }
 

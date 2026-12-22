@@ -12,7 +12,7 @@
 flowchart TB
   Files["Unit files"] --> CLI["intiumctl"]
   CLI --> Core["intium-core"]
-  CLI <-->|"read-only Unix socket"| Daemon["intiumd"]
+  CLI <-->|"Unix control socket"| Daemon["intiumd"]
   subgraph Modules["Current core modules"]
     Unit["unit parser / validator"]
     Graph["dependency graph / planner"]
@@ -20,7 +20,7 @@ flowchart TB
     Events["bounded FIFO"]
     Journal["append-only journal"]
     Sim["simulation"]
-    Protocol["read-only protocol"]
+    Protocol["control protocol"]
   end
   Core --> Unit
   Core --> Graph

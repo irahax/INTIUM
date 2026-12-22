@@ -1,21 +1,16 @@
 # INTIUM development IPC protocol v1
 
-This temporary read-only interface is not the D-Bus org.freedesktop.systemd1 API and is not intended for external integrations.
+This interface is not the D-Bus org.freedesktop.systemd1 API and is not a stable integration surface.
 
 ## Transport
 
-- Unix domain stream socket.
-- Socket mode 0600.
-- Existing filesystem paths are never replaced.
+- Unix domain stream socket, mode 0600.
+- A live socket or another file at the path is never replaced; a stale socket left by a crashed daemon is removed.
 - One request per connection; UTF-8 text.
-- Request size is capped at 4096 bytes.
+- Request size is capped at 256 bytes.
 
 ## Requests
 
-| Request | Response |
-|---|---|
-| PING | PONG |
-| VERSION | INTIUM/<version> |
-| STATUS | Development-only state with pid1=false and process_supervision=false |
+`PING`, `VERSION`, `LIST`, `STATUS [unit]`, `START unit`, `STOP unit`, `RESTART unit`, `ENABLE unit`, `DISABLE unit`, `LOGS unit`, `RELOAD`, `SHUTDOWN`.
 
-All other input receives ERR unknown_command. There are no start, stop, restart, reload, enable, mount, or process-management commands.
+Failures are returned as `ERR <reason>`. Unit names must have a unit suffix and contain no path separators. Clients with access to the socket can start and stop the user's services.

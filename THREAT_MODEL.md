@@ -2,7 +2,7 @@
 
 ## Current posture
 
-The current implementation is an unprivileged development library plus an explicitly launched local IPC daemon. It is not PID 1, does not run as root by default, and does not spawn, signal, mount, or supervise host processes.
+The current implementation is an unprivileged development library plus a per-user service manager. It refuses to run as root or PID 1 and does not mount or configure the host. It spawns and signals processes from the user's own unit files: write access to the unit directory or the socket means code execution as that user.
 
 ## Assets and trust boundaries
 
@@ -10,7 +10,7 @@ Assets include host bootability, unit configuration integrity, lifecycle state o
 
 ## Mitigations present
 
-- No shell execution and no execution of unit-file commands.
+- Commands run without an implicit shell, each in its own process group; units asking for another user are refused.
 - Unknown directives are preserved and surfaced as warnings.
 - Malformed assignments and unsupported sections return explicit parser errors.
 - Graph resolution is deterministic and detects cycles.
@@ -33,7 +33,7 @@ Assets include host bootability, unit configuration integrity, lifecycle state o
 ## Mandatory safeguards
 
 1. Never test an experimental init by replacing /sbin/init or modifying the host bootloader.
-2. First process-management tests must run unprivileged in a disposable sandbox.
+2. Process-management tests must run unprivileged in a disposable sandbox.
 3. PID 1 experiments must use a disposable QEMU VM with serial console and a verified recovery path.
 4. Privileged operations must be capability-scoped and reviewed.
 5. Fuzz parsers and journal readers before privileged exposure.

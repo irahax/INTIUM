@@ -4,6 +4,12 @@ All notable changes to INTIUM are documented here. The project is experimental; 
 
 ## Unreleased
 
+- `intiumd` supervises user services: start, stop, restart, dependencies and ordering, restart policies, logs, enable, reload.
+- `intiumctl` gained the matching commands.
+- First third-party dependency: `signal-hook`, so services stop cleanly when the daemon is terminated.
+
+## Unreleased
+
 - Added repository community and security policies.
 - Added structured issue and pull request templates.
 - Enabled automated dependency update proposals for Cargo and GitHub Actions.

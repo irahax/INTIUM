@@ -25,4 +25,4 @@ There are currently no stable or production releases. Security fixes are evaluat
 
 ## Scope and safety
 
-The current development daemon is intended to be explicitly launched by an unprivileged user and exposes a limited read-only local protocol. Do not assume future privileged or PID 1 components inherit this security posture; those components require separate review and documentation.
+The current development daemon is intended to be explicitly launched by an unprivileged user and runs the commands in that user's unit files. Its control socket (mode 0600) can start and stop those services, so anyone who can write the unit directory or reach the socket can run code as that user. Do not assume future privileged or PID 1 components inherit this security posture; those components require separate review and documentation.

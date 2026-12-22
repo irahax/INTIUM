@@ -39,7 +39,7 @@
 </td></tr>
 <tr><td bgcolor="#f8eeee">
 
-**INTIUM is an experimental development foundation — not a production init system.** It is not ready to run as PID 1. The current daemon is explicitly launched, unprivileged, and read-only. Never install it as `/sbin/init` or use it to replace your host's init system.
+**INTIUM is experimental and is not a production init system.** `intiumd` can supervise services for your own user account. It is not ready to run as PID 1. Never install it as `/sbin/init` or use it to replace your host's init system.
 
 </td></tr>
 </table>
@@ -61,14 +61,14 @@ Systemd ecosystem compatibility is treated as an engineering requirement—not a
 | Event engine | Bounded FIFO queue with explicit overflow |
 | Journal | Project-specific append-only `INTIUMJ1` records |
 | Simulator | Side-effect-free planning simulation |
-| `intiumctl` | Validate, plan, ping, version, help |
-| `intiumd` | Read-only Unix socket protocol |
+| `intiumctl` | Validate, plan, and control a running `intiumd` |
+| `intiumd` | [User service manager](docs/wiki/User-Service-Manager.md): start, stop, restart, dependencies, logs, enable |
 
 <table>
 <tr><td bgcolor="#d94a4a"><strong>IMPORTANT DISTINCTION</strong></td></tr>
 <tr><td bgcolor="#f8eeee">
 
-The current code can parse, validate, and plan a limited set of unit files. It **does not** execute service commands, supervise processes, manage cgroups, expose systemd D-Bus, or boot a machine.
+INTIUM supervises **user** services. It **does not** manage cgroups, expose systemd D-Bus, or boot a machine.
 
 </td></tr>
 </table>
@@ -81,7 +81,7 @@ The current foundation is intentionally small. The target design keeps lifecycle
 flowchart TB
   Files["Unit files"] --> CLI["intiumctl"]
   CLI --> Core["intium-core"]
-  CLI <-->|"read-only Unix socket"| Daemon["intiumd"]
+  CLI <-->|"Unix control socket"| Daemon["intiumd"]
   subgraph Foundation["Implemented foundation"]
     Parser["Unit parser"]
     Graph["Dependency planner"]
@@ -131,7 +131,7 @@ Ping it from another:
 cargo run -p intiumctl -- ping /tmp/intium-dev.sock
 ```
 
-Only `PING`, `VERSION`, and `STATUS` are supported by this daemon. It is not a systemd-compatible manager API.
+To run real services, follow the [User Service Manager guide](docs/wiki/User-Service-Manager.md). The daemon protocol is not a systemd-compatible manager API.
 
 ## <img src="assets/icons/compatibility.svg" width="22" align="absmiddle" /> Compatibility snapshot
 
@@ -139,7 +139,7 @@ Only `PING`, `VERSION`, and `STATUS` are supported by this daemon. It is not a s
 |:--|:--|
 | Unit parsing and validation | <img src="https://img.shields.io/badge/PARTIAL-d99b35?style=flat-square" alt="Partial" /> |
 | Dependency and ordering planner | <img src="https://img.shields.io/badge/PARTIAL-d99b35?style=flat-square" alt="Partial" /> |
-| Process execution and supervision | <img src="https://img.shields.io/badge/NOT%20IMPLEMENTED-777777?style=flat-square" alt="Not implemented" /> |
+| Process execution and supervision (user services) | <img src="https://img.shields.io/badge/PARTIAL-d99b35?style=flat-square" alt="Partial" /> |
 | Socket, timer, and path activation | <img src="https://img.shields.io/badge/PLANNED-4777a8?style=flat-square" alt="Planned" /> |
 | D-Bus `org.freedesktop.systemd1` | <img src="https://img.shields.io/badge/PLANNED-4777a8?style=flat-square" alt="Planned" /> |
 | `sd_notify` and `libsystemd` ABI | <img src="https://img.shields.io/badge/PLANNED-4777a8?style=flat-square" alt="Planned" /> |

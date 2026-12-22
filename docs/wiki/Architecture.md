@@ -6,7 +6,7 @@
 flowchart TB
   Files["Unit files"] --> CLI["intiumctl"]
   CLI --> Core["intium-core"]
-  CLI <-->|"read-only Unix socket"| Daemon["intiumd"]
+  CLI <-->|"Unix control socket"| Daemon["intiumd"]
   subgraph Modules["Current modules"]
     Unit["unit"] --> Graph["graph"]
     State["state"]
@@ -60,6 +60,6 @@ The target is a modular monolith first. Split processes only for a concrete isol
 | events | Bounded FIFO |
 | journal | Project-specific append-only records |
 | simulation | Side-effect-free simulation |
-| protocol | Read-only daemon request handler |
+| protocol | Request parser; supervision lives in `intiumd` |
 
 For B, After=A creates A → B; Before=C creates B → C. Requires and Wants do not create ordering edges. Bootstrap, transaction manager, process supervision, cgroups, D-Bus, notifications, and recovery are future work.

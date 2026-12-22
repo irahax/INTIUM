@@ -272,7 +272,7 @@ impl UnitConfig {
                 if !valid_key {
                     findings.push(ValidationIssue::error(
                         0,
-                        "Environment= must contain one valid KEY=VALUE assignment",
+                        "Environment= entries must be valid KEY=VALUE assignments",
                     ));
                 }
             }
@@ -508,7 +508,9 @@ fn apply_directive(
                     if value.is_empty() {
                         service.environment.clear();
                     } else {
-                        service.environment.push(value.to_owned());
+                        let words = crate::command::split_words(value)
+                            .map_err(|message| UnitParseError { line, message })?;
+                        service.environment.extend(words);
                     }
                 }
                 "RemainAfterExit" => {

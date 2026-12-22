@@ -23,7 +23,7 @@ Most executable regression tests live beside their module in `crates/intium-core
 | State | Valid and rejected transitions |
 | Events | Empty, capacity, FIFO, overflow |
 | Journal | Header, append, contiguous sequence recovery, failed-append rollback, truncation, size limits |
-| Protocol | Exact command framing, whitespace/multiline rejection, supported requests, read-only refusal |
+| Protocol | Exact command framing, whitespace/multiline rejection, supported requests, unit-name validation; `intiumd` end-to-end tests run real processes and need a non-root user |
 | Daemon | Permissions, existing path refusal, request size, invalid UTF-8, per-client failures, identity-aware cleanup |
 | CLI | Aggregated invalid-file diagnostics, exit codes, deterministic dependency output, ping response validation |
 

@@ -22,7 +22,7 @@ Inspect with `ls -l` and `file`. The daemon refuses to replace existing paths. V
 Check daemon process, matching socket path, filesystem permissions, and daemon stderr.
 
 ## Unsupported IPC request
-The development daemon currently supports only `PING`, `VERSION`, and `STATUS`. Other request types are not implemented; use the documented protocol rather than assuming systemd or general-purpose IPC compatibility.
+The daemon accepts the requests listed in the [User Service Manager guide](User-Service-Manager.md). Use `intiumctl status <unit>` and `intiumctl logs <unit>` to see why a unit failed.
 
 ## Invalid journal
 Preserve a copy. The reader rejects bad magic, frame lengths, truncation, invalid UTF-8, and trailing bytes. Do not edit bytes in place.

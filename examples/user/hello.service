@@ -1,0 +1,6 @@
+[Unit]
+Description=Print a line every five seconds
+
+[Service]
+ExecStart=/bin/sh -c 'while true; do date; sleep 5; done'
+Restart=on-failure

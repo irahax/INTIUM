@@ -63,7 +63,7 @@ Stop the foreground daemon with Ctrl+C. If terminated uncleanly, inspect the soc
 
 - `crates/intium-core` — models and engine primitives.
 - `binaries/intiumctl` — development CLI.
-- `binaries/intiumd` — read-only local daemon.
+- `binaries/intiumd` — [user service manager](User-Service-Manager.md).
 - `examples/` — sample unit files.
 - `tests/fixtures/` — future compatibility fixtures.
 - `docs/wiki/` — handbook source.

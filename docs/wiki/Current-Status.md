@@ -23,7 +23,7 @@ INTIUM currently consists of a Rust library, a CLI, and an explicitly launched d
 | Journal | Partial | INTIUM-specific append-only format; contiguous sequence checks and append rollback; no rotation/replay |
 | Simulation | Implemented | No external side effects |
 | CLI | Partial | Aggregated validate/plan diagnostics; bounded ping response and timeout |
-| IPC daemon | Partial | Read-only one-command protocol; 256-byte request limit, timeouts, 0600 socket, identity-aware cleanup |
+| IPC daemon | Partial | Supervises user services; one-command protocol; 256-byte request limit, timeouts, 0600 socket, identity-aware cleanup |
 
 ## Not implemented
 

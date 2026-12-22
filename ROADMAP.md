@@ -25,8 +25,8 @@ Milestones are complete only when implementation, tests, and limitations have be
 - [ ] Property-based and fuzz tests.
 
 ## M3 — Process supervision in isolation
-- [ ] Spawn/exec without a shell by default.
-- [ ] Child reaping, signal forwarding, exit status, and restart policy.
+- [x] Spawn/exec without a shell by default.
+- [ ] Child reaping, signal forwarding, exit status, and restart policy. (Done for direct children in the user manager; no orphan adoption.)
 - [ ] Incremental service type conformance tests.
 - [ ] Unprivileged sandbox and disposable VM testing.
 

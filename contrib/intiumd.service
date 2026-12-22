@@ -1,0 +1,13 @@
+# Run intiumd under your systemd user session:
+#   cp contrib/intiumd.service ~/.config/systemd/user/
+#   systemctl --user enable --now intiumd
+[Unit]
+Description=INTIUM user service manager
+
+[Service]
+ExecStart=%h/.cargo/bin/intiumd
+KillMode=control-group
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

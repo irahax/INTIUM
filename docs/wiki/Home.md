@@ -11,7 +11,7 @@
 [Repository](https://github.com/irahax/INTIUM) · [Issues](https://github.com/irahax/INTIUM/issues) · [CI](https://github.com/irahax/INTIUM/actions)</div>
 
 > [!WARNING]
-> This handbook describes an early development prototype. INTIUM is not a production init system, does not run as PID 1, and must not replace the host init. The current daemon is unprivileged and read-only.
+> This handbook describes an early development prototype. INTIUM is not a production init system, does not run as PID 1, and must not replace the host init. The daemon is unprivileged and supervises only its own user's services ([guide](User-Service-Manager.md)).
 
 The technical handbook for contributors: current behavior, architecture, debugging, and design constraints.
 
@@ -44,8 +44,8 @@ The technical handbook for contributors: current behavior, architecture, debuggi
 | Journal | Project-specific append-only format |
 | Simulator | Side-effect-free plan simulation |
 | CLI | validate, plan, ping, version, help |
-| Daemon | Read-only Unix socket |
-| Process manager / PID 1 | Not implemented |
+| Daemon | [User service manager](User-Service-Manager.md) |
+| PID 1 | Not implemented |
 | D-Bus / cgroups / sd_notify | Not implemented |
 
 ## Documentation rules
