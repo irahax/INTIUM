@@ -39,7 +39,10 @@ impl UnitKind {
         let (stem, suffix) = name.rsplit_once('.')?;
         if stem.is_empty()
             || stem.chars().any(|character| {
-                character.is_whitespace() || character.is_control() || character == '/'
+                character.is_whitespace()
+                    || character.is_control()
+                    || character == '/'
+                    || character == '\\'
             })
         {
             return None;
@@ -634,6 +637,7 @@ ExecStart=/bin/true
 "#;
         assert!(parse_unit(".service", source).is_err());
         assert!(parse_unit("worker task.service", source).is_err());
+        assert!(parse_unit(r"worker\\task.service", source).is_err());
     }
 
     #[test]
