@@ -1,6 +1,6 @@
 //! Deterministic unit dependency and ordering graph.
 
-use crate::unit::UnitConfig;
+use crate::unit::{UnitConfig, ValidationSeverity};
 use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
@@ -27,6 +27,13 @@ pub enum GraphError {
         /// Referenced unit that was not present.
         reference: String,
     },
+    /// A unit contains one or more validation errors.
+    InvalidUnit {
+        /// Unit that failed validation.
+        unit: String,
+        /// Validation error messages.
+        issues: Vec<String>,
+    },
     /// The ordering graph contains a directed cycle.
     OrderingCycle(Vec<String>),
 }
@@ -42,6 +49,11 @@ impl Display for GraphError {
             } => write!(
                 formatter,
                 "unit '{unit}' references missing unit '{reference}' through {directive}="
+            ),
+            Self::InvalidUnit { unit, issues } => write!(
+                formatter,
+                "unit '{unit}' failed validation: {}",
+                issues.join("; ")
             ),
             Self::OrderingCycle(units) => {
                 write!(
@@ -65,6 +77,15 @@ impl UnitGraph {
         let mut indexed = BTreeMap::new();
         for unit in units {
             let id = unit.id.clone();
+            let issues: Vec<String> = unit
+                .validate()
+                .into_iter()
+                .filter(|issue| issue.severity == ValidationSeverity::Error)
+                .map(|issue| issue.message)
+                .collect();
+            if !issues.is_empty() {
+                return Err(GraphError::InvalidUnit { unit: id, issues });
+            }
             if indexed.insert(id.clone(), unit).is_some() {
                 return Err(GraphError::DuplicateUnit(id));
             }
@@ -131,31 +152,37 @@ impl UnitGraph {
                     .expect("successor is a graph node") += 1;
             }
         }
+        let mut ready: BTreeSet<String> = indegree
+            .iter()
+            .filter(|(_, degree)| **degree == 0)
+            .map(|(id, _)| id.clone())
+            .collect();
         let mut batches = Vec::new();
-        while !indegree.is_empty() {
-            let ready: Vec<String> = indegree
-                .iter()
-                .filter(|(_, degree)| **degree == 0)
-                .map(|(id, _)| id.clone())
-                .collect();
-            if ready.is_empty() {
-                return Err(GraphError::OrderingCycle(
-                    indegree.keys().cloned().collect(),
-                ));
-            }
-            for unit in &ready {
+
+        while !ready.is_empty() {
+            let batch: Vec<String> = std::mem::take(&mut ready).into_iter().collect();
+            for unit in &batch {
                 indegree.remove(unit);
             }
-            for unit in &ready {
+            for unit in &batch {
                 if let Some(successors) = self.edges.get(unit) {
                     for successor in successors {
                         if let Some(degree) = indegree.get_mut(successor) {
                             *degree -= 1;
+                            if *degree == 0 {
+                                ready.insert(successor.clone());
+                            }
                         }
                     }
                 }
             }
-            batches.push(ready);
+            batches.push(batch);
+        }
+
+        if !indegree.is_empty() {
+            return Err(GraphError::OrderingCycle(
+                indegree.keys().cloned().collect(),
+            ));
         }
         Ok(batches)
     }
@@ -167,6 +194,39 @@ mod tests {
     use crate::unit::parse_unit;
     fn parse(id: &str, source: &str) -> UnitConfig {
         parse_unit(id, source).expect("test unit parses")
+    }
+
+    #[test]
+    fn before_creates_ordering_edge() {
+        let first = parse("first.target", "[Unit]\nBefore=second.target\n");
+        let second = parse("second.target", "[Unit]\n");
+        let graph = UnitGraph::from_units([second, first]).expect("graph builds");
+        assert_eq!(
+            graph.topological_batches().expect("plan resolves"),
+            vec![
+                vec!["first.target".to_owned()],
+                vec!["second.target".to_owned()]
+            ]
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_units_before_planning() {
+        let invalid = parse("broken.service", "[Service]\nType=simple\n");
+        assert!(matches!(
+            UnitGraph::from_units([invalid]),
+            Err(GraphError::InvalidUnit { .. })
+        ));
+    }
+
+    #[test]
+    fn rejects_duplicate_unit_identifiers() {
+        let first = parse("same.target", "[Unit]\nDescription=first\n");
+        let second = parse("same.target", "[Unit]\nDescription=second\n");
+        assert_eq!(
+            UnitGraph::from_units([first, second]).expect_err("duplicate is rejected"),
+            GraphError::DuplicateUnit("same.target".to_owned())
+        );
     }
 
     #[test]
