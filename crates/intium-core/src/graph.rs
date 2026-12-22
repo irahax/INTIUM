@@ -268,16 +268,21 @@ mod tests {
 
         let first = UnitGraph::from_units([zulu.clone(), alpha.clone(), middle.clone()])
             .expect("graph builds");
-        let second = UnitGraph::from_units([middle, zulu, alpha])
-            .expect("graph builds");
+        let second = UnitGraph::from_units([middle, zulu, alpha]).expect("graph builds");
 
         let expected = vec![vec![
             "alpha.target".to_owned(),
             "middle.target".to_owned(),
             "zulu.target".to_owned(),
         ]];
-        assert_eq!(first.topological_batches().expect("plan resolves"), expected);
-        assert_eq!(second.topological_batches().expect("plan resolves"), expected);
+        assert_eq!(
+            first.topological_batches().expect("plan resolves"),
+            expected
+        );
+        assert_eq!(
+            second.topological_batches().expect("plan resolves"),
+            expected
+        );
     }
 
     #[test]
