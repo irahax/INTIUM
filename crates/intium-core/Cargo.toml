@@ -1,0 +1,13 @@
+[package]
+name = "intium-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "intium_core"
+path = "src/lib.rs"
+
+[lints]
+workspace = true

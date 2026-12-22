@@ -1,0 +1,7 @@
+[Unit]
+Description=Fixture worker
+After=base.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/true

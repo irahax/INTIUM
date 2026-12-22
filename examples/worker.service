@@ -1,0 +1,8 @@
+[Unit]
+Description=Example one-shot worker
+After=base.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/true
+RemainAfterExit=yes
