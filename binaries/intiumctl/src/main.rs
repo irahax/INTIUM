@@ -84,9 +84,6 @@ fn validate_files(paths: Vec<PathBuf>) -> Result<(), Vec<String>> {
     if errors.is_empty() {
         Ok(())
     } else {
-        for error in &errors {
-            eprintln!("intiumctl: {error}");
-        }
         Err(errors)
     }
 }
@@ -118,9 +115,6 @@ fn plan_files(paths: Vec<PathBuf>) -> Result<Vec<Vec<String>>, Vec<String>> {
         }
     }
     if !errors.is_empty() {
-        for error in &errors {
-            eprintln!("intiumctl: {error}");
-        }
         return Err(errors);
     }
 
