@@ -20,32 +20,52 @@ fn run() -> Result<(), Box<dyn Error>> {
         Some("--version") | Some("version") => println!("INTIUM {}", intium_core::VERSION),
         Some("validate") => {
             let paths: Vec<PathBuf> = args.map(PathBuf::from).collect();
-            if paths.is_empty() { return Err("usage: intiumctl validate <unit-file> [unit-file ...]".into()); }
+            if paths.is_empty() {
+                return Err("usage: intiumctl validate <unit-file> [unit-file ...]".into());
+            }
             let mut failed = false;
             for path in paths {
                 let unit = parse_unit_file(&path)?;
                 println!("{}: parsed", unit.id);
                 for issue in unit.validate() {
                     let label = match issue.severity {
-                        ValidationSeverity::Error => { failed = true; "error" }
+                        ValidationSeverity::Error => {
+                            failed = true;
+                            "error"
+                        }
                         ValidationSeverity::Warning => "warning",
                     };
-                    if issue.line == 0 { println!("  {label}: {}", issue.message); }
-                    else { println!("  {label} at line {}: {}", issue.line, issue.message); }
+                    if issue.line == 0 {
+                        println!("  {label}: {}", issue.message);
+                    } else {
+                        println!("  {label} at line {}: {}", issue.line, issue.message);
+                    }
                 }
             }
-            if failed { return Err("one or more units failed validation".into()); }
+            if failed {
+                return Err("one or more units failed validation".into());
+            }
         }
         Some("plan") => {
             let paths: Vec<PathBuf> = args.map(PathBuf::from).collect();
-            if paths.is_empty() { return Err("usage: intiumctl plan <unit-file> [unit-file ...]".into()); }
+            if paths.is_empty() {
+                return Err("usage: intiumctl plan <unit-file> [unit-file ...]".into());
+            }
             let mut units = Vec::with_capacity(paths.len());
             for path in paths {
                 let unit = parse_unit_file(&path)?;
                 for issue in unit.validate() {
                     match issue.severity {
-                        ValidationSeverity::Error => return Err(format!("unit '{}' failed validation: {}", unit.id, issue.message).into()),
-                        ValidationSeverity::Warning => eprintln!("warning: unit '{}': {}", unit.id, issue.message),
+                        ValidationSeverity::Error => {
+                            return Err(format!(
+                                "unit '{}' failed validation: {}",
+                                unit.id, issue.message
+                            )
+                            .into())
+                        }
+                        ValidationSeverity::Warning => {
+                            eprintln!("warning: unit '{}': {}", unit.id, issue.message)
+                        }
                     }
                 }
                 units.push(unit);
@@ -71,11 +91,13 @@ fn run() -> Result<(), Box<dyn Error>> {
 }
 
 fn print_help() {
-    println!("INTIUM development control tool\n\
+    println!(
+        "INTIUM development control tool\n\
          Usage:\n\
          intiumctl validate <unit-file> [unit-file ...]\n\
          intiumctl plan <unit-file> [unit-file ...]\n\
          intiumctl ping [unix-socket-path]\n\
          intiumctl version\n\n\
-         This prototype does not control system services or replace systemd.");
+         This prototype does not control system services or replace systemd."
+    );
 }

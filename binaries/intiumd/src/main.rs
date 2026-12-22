@@ -11,7 +11,9 @@ use std::time::Duration;
 
 struct SocketCleanup(PathBuf);
 impl Drop for SocketCleanup {
-    fn drop(&mut self) { let _ = fs::remove_file(&self.0); }
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
+    }
 }
 
 fn main() {
@@ -27,10 +29,18 @@ fn run() -> Result<(), Box<dyn Error>> {
     let mut once = false;
     while let Some(argument) = args.next() {
         match argument.as_str() {
-            "--socket" => socket_path = PathBuf::from(args.next().ok_or("--socket requires a path")?),
+            "--socket" => {
+                socket_path = PathBuf::from(args.next().ok_or("--socket requires a path")?)
+            }
             "--once" => once = true,
-            "--help" | "-h" => { print_help(); return Ok(()); }
-            "--version" => { println!("INTIUM {}", intium_core::VERSION); return Ok(()); }
+            "--help" | "-h" => {
+                print_help();
+                return Ok(());
+            }
+            "--version" => {
+                println!("INTIUM {}", intium_core::VERSION);
+                return Ok(());
+            }
             other => return Err(format!("unknown argument '{other}'").into()),
         }
     }
@@ -38,12 +48,17 @@ fn run() -> Result<(), Box<dyn Error>> {
     let listener = UnixListener::bind(&socket_path)?;
     fs::set_permissions(&socket_path, fs::Permissions::from_mode(0o600))?;
     let _cleanup = SocketCleanup(socket_path.clone());
-    eprintln!("INTIUM development IPC listening at {}", socket_path.display());
+    eprintln!(
+        "INTIUM development IPC listening at {}",
+        socket_path.display()
+    );
     loop {
         match listener.accept() {
             Ok((stream, _address)) => {
                 handle_client(stream)?;
-                if once { break; }
+                if once {
+                    break;
+                }
             }
             Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
             Err(error) => return Err(error.into()),
@@ -54,10 +69,16 @@ fn run() -> Result<(), Box<dyn Error>> {
 
 fn ensure_socket_path_available(path: &Path) -> Result<(), Box<dyn Error>> {
     match fs::symlink_metadata(path) {
-        Ok(metadata) if metadata.file_type().is_socket() => return Err(format!(
-            "socket path '{}' already exists; inspect it and remove stale sockets manually", path.display()
-        ).into()),
-        Ok(_) => return Err(format!("refusing to replace existing path '{}'", path.display()).into()),
+        Ok(metadata) if metadata.file_type().is_socket() => {
+            return Err(format!(
+                "socket path '{}' already exists; inspect it and remove stale sockets manually",
+                path.display()
+            )
+            .into())
+        }
+        Ok(_) => {
+            return Err(format!("refusing to replace existing path '{}'", path.display()).into())
+        }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => return Err(error.into()),
     }
@@ -74,8 +95,10 @@ fn handle_client(mut stream: UnixStream) -> std::io::Result<()> {
 }
 
 fn print_help() {
-    println!("INTIUM development IPC daemon\n\
+    println!(
+        "INTIUM development IPC daemon\n\
          Usage: intiumd [--socket PATH] [--once]\n\n\
          This daemon exposes a read-only development protocol. It is not PID 1,\n\
-         does not supervise processes, and must not be installed as /sbin/init.");
+         does not supervise processes, and must not be installed as /sbin/init."
+    );
 }

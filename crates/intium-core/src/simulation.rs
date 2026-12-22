@@ -27,16 +27,28 @@ pub struct SimulationEngine;
 impl SimulationEngine {
     /// Simulate a batch plan. Injected failures stop later batches.
     pub fn run(plan: &[Vec<String>], failing_units: &BTreeSet<String>) -> SimulationResult {
-        let mut result = SimulationResult { events: Vec::new(), failed_unit: None };
+        let mut result = SimulationResult {
+            events: Vec::new(),
+            failed_unit: None,
+        };
         for batch in plan {
             for unit in batch {
-                result.events.push(SimulationEvent { unit: unit.clone(), state: UnitState::Activating });
+                result.events.push(SimulationEvent {
+                    unit: unit.clone(),
+                    state: UnitState::Activating,
+                });
                 if failing_units.contains(unit) {
-                    result.events.push(SimulationEvent { unit: unit.clone(), state: UnitState::Failed });
+                    result.events.push(SimulationEvent {
+                        unit: unit.clone(),
+                        state: UnitState::Failed,
+                    });
                     result.failed_unit = Some(unit.clone());
                     return result;
                 }
-                result.events.push(SimulationEvent { unit: unit.clone(), state: UnitState::Active });
+                result.events.push(SimulationEvent {
+                    unit: unit.clone(),
+                    state: UnitState::Active,
+                });
             }
         }
         result

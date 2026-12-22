@@ -42,7 +42,10 @@ pub struct EventQueue {
 impl EventQueue {
     /// Construct a queue with a non-zero maximum number of pending events.
     pub fn with_capacity(capacity: usize) -> Option<Self> {
-        (capacity > 0).then(|| Self { capacity, queue: VecDeque::with_capacity(capacity) })
+        (capacity > 0).then(|| Self {
+            capacity,
+            queue: VecDeque::with_capacity(capacity),
+        })
     }
 
     /// Attempt to enqueue an event without blocking or allocating beyond capacity.
@@ -80,14 +83,21 @@ mod tests {
     use super::*;
 
     fn event(unit: &str) -> RuntimeEvent {
-        RuntimeEvent { unit: unit.to_owned(), kind: EventKind::JobQueued }
+        RuntimeEvent {
+            unit: unit.to_owned(),
+            kind: EventKind::JobQueued,
+        }
     }
 
     #[test]
     fn queue_is_fifo_and_bounded() {
         let mut queue = EventQueue::with_capacity(1).expect("non-zero capacity");
-        queue.try_push(event("a.service")).expect("first event fits");
-        let rejected = queue.try_push(event("b.service")).expect_err("second event overflows");
+        queue
+            .try_push(event("a.service"))
+            .expect("first event fits");
+        let rejected = queue
+            .try_push(event("b.service"))
+            .expect_err("second event overflows");
         assert_eq!(rejected.unit, "b.service");
         assert_eq!(queue.pop().expect("queued event").unit, "a.service");
         assert!(queue.is_empty());

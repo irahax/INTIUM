@@ -200,12 +200,21 @@ pub struct UnitConfig {
 impl UnitConfig {
     fn new(id: String, kind: UnitKind) -> Self {
         Self {
-            id, kind, description: None,
-            requires: Vec::new(), wants: Vec::new(), binds_to: Vec::new(),
-            part_of: Vec::new(), conflicts: Vec::new(), after: Vec::new(),
-            before: Vec::new(), on_failure: Vec::new(),
+            id,
+            kind,
+            description: None,
+            requires: Vec::new(),
+            wants: Vec::new(),
+            binds_to: Vec::new(),
+            part_of: Vec::new(),
+            conflicts: Vec::new(),
+            after: Vec::new(),
+            before: Vec::new(),
+            on_failure: Vec::new(),
             service: (kind == UnitKind::Service).then(ServiceConfig::default),
-            install: InstallConfig::default(), unsupported: Vec::new(), source: None,
+            install: InstallConfig::default(),
+            unsupported: Vec::new(),
+            source: None,
         }
     }
 
@@ -213,35 +222,51 @@ impl UnitConfig {
     pub fn validate(&self) -> Vec<ValidationIssue> {
         let mut findings = Vec::new();
         if self.id.is_empty() || self.id.contains('/') || self.id.contains('\\') {
-            findings.push(ValidationIssue::error(0, "unit identifier must be a filename, not a path"));
+            findings.push(ValidationIssue::error(
+                0,
+                "unit identifier must be a filename, not a path",
+            ));
         }
         if let Some(service) = &self.service {
             if service.exec_start.is_empty() {
-                findings.push(ValidationIssue::error(0, "service unit has no ExecStart= command"));
+                findings.push(ValidationIssue::error(
+                    0,
+                    "service unit has no ExecStart= command",
+                ));
             }
             if service.service_type == ServiceType::OneShot
-                && matches!(service.restart, RestartPolicy::Always | RestartPolicy::OnSuccess)
+                && matches!(
+                    service.restart,
+                    RestartPolicy::Always | RestartPolicy::OnSuccess
+                )
             {
                 findings.push(ValidationIssue::error(
-                    0, "Restart=always and Restart=on-success are invalid for Type=oneshot",
+                    0,
+                    "Restart=always and Restart=on-success are invalid for Type=oneshot",
                 ));
             }
             if service.service_type != ServiceType::OneShot && service.exec_start.len() > 1 {
                 findings.push(ValidationIssue::error(
-                    0, "multiple ExecStart= commands are only accepted for Type=oneshot",
+                    0,
+                    "multiple ExecStart= commands are only accepted for Type=oneshot",
                 ));
             }
             for item in &service.environment {
                 if !item.contains('=') || item.starts_with('=') {
-                    findings.push(ValidationIssue::error(0, "Environment= entries must use KEY=VALUE form"));
+                    findings.push(ValidationIssue::error(
+                        0,
+                        "Environment= entries must use KEY=VALUE form",
+                    ));
                 }
             }
         }
         for unsupported in &self.unsupported {
             findings.push(ValidationIssue::warning(
                 unsupported.line,
-                format!("unsupported directive [{}] {}= is preserved but has no runtime effect",
-                    unsupported.section, unsupported.key),
+                format!(
+                    "unsupported directive [{}] {}= is preserved but has no runtime effect",
+                    unsupported.section, unsupported.key
+                ),
             ));
         }
         findings
@@ -270,10 +295,18 @@ pub struct ValidationIssue {
 
 impl ValidationIssue {
     fn error(line: usize, message: impl Into<String>) -> Self {
-        Self { severity: ValidationSeverity::Error, line, message: message.into() }
+        Self {
+            severity: ValidationSeverity::Error,
+            line,
+            message: message.into(),
+        }
     }
     fn warning(line: usize, message: impl Into<String>) -> Self {
-        Self { severity: ValidationSeverity::Warning, line, message: message.into() }
+        Self {
+            severity: ValidationSeverity::Warning,
+            line,
+            message: message.into(),
+        }
     }
 }
 
@@ -288,8 +321,11 @@ pub struct UnitParseError {
 
 impl Display for UnitParseError {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        if self.line == 0 { write!(formatter, "{}", self.message) }
-        else { write!(formatter, "line {}: {}", self.line, self.message) }
+        if self.line == 0 {
+            write!(formatter, "{}", self.message)
+        } else {
+            write!(formatter, "line {}: {}", self.line, self.message)
+        }
     }
 }
 impl Error for UnitParseError {}
@@ -300,37 +336,56 @@ impl Error for UnitParseError {}
 /// surfaced as validation warnings rather than silently treated as supported.
 pub fn parse_unit(id: &str, input: &str) -> Result<UnitConfig, UnitParseError> {
     if id.is_empty() || id.contains('/') || id.contains('\\') {
-        return Err(UnitParseError { line: 0, message: "unit identifier must be a non-empty filename".to_owned() });
+        return Err(UnitParseError {
+            line: 0,
+            message: "unit identifier must be a non-empty filename".to_owned(),
+        });
     }
     let kind = UnitKind::from_name(id).ok_or_else(|| UnitParseError {
-        line: 0, message: format!("unsupported unit suffix in '{id}'"),
+        line: 0,
+        message: format!("unsupported unit suffix in '{id}'"),
     })?;
     let mut unit = UnitConfig::new(id.to_owned(), kind);
     let mut section = String::new();
     for (index, raw_line) in input.lines().enumerate() {
         let line_number = index + 1;
         let line = strip_comment(raw_line).trim();
-        if line.is_empty() { continue; }
+        if line.is_empty() {
+            continue;
+        }
         if line.starts_with('[') && line.ends_with(']') {
             section = line[1..line.len() - 1].trim().to_owned();
             if !matches!(section.as_str(), "Unit" | "Service" | "Install") {
-                return Err(UnitParseError { line: line_number, message: format!("unsupported section [{section}]") });
+                return Err(UnitParseError {
+                    line: line_number,
+                    message: format!("unsupported section [{section}]"),
+                });
             }
             if section == "Service" && kind != UnitKind::Service {
-                return Err(UnitParseError { line: line_number, message: "[Service] is only valid in a .service unit".to_owned() });
+                return Err(UnitParseError {
+                    line: line_number,
+                    message: "[Service] is only valid in a .service unit".to_owned(),
+                });
             }
             continue;
         }
         let (key, value) = line.split_once('=').ok_or_else(|| UnitParseError {
-            line: line_number, message: "expected KEY=VALUE assignment".to_owned(),
+            line: line_number,
+            message: "expected KEY=VALUE assignment".to_owned(),
         })?;
         let key = key.trim();
         let value = value.trim();
         if section.is_empty() {
-            return Err(UnitParseError { line: line_number, message: "directive appears before a section header".to_owned() });
+            return Err(UnitParseError {
+                line: line_number,
+                message: "directive appears before a section header".to_owned(),
+            });
         }
         if key.is_empty() {
-            return Err(UnitParseError { line: line_number, message: "directive key must not be empty".to_owned() });
+            return Err(UnitParseError {
+                line: line_number,
+                message: "directive key must not be empty".to_owned(),
+            });
         }
         apply_directive(&mut unit, &section, key, value, line_number)?;
     }
@@ -340,10 +395,15 @@ pub fn parse_unit(id: &str, input: &str) -> Result<UnitConfig, UnitParseError> {
 /// Parse a unit file from disk and attach its source path.
 pub fn parse_unit_file(path: impl AsRef<std::path::Path>) -> Result<UnitConfig, Box<dyn Error>> {
     let path = path.as_ref();
-    let id = path.file_name().and_then(|name| name.to_str()).ok_or_else(|| {
-        std::io::Error::new(std::io::ErrorKind::InvalidInput,
-            format!("unit path '{}' has no UTF-8 filename", path.display()))
-    })?;
+    let id = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| {
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                format!("unit path '{}' has no UTF-8 filename", path.display()),
+            )
+        })?;
     let contents = std::fs::read_to_string(path)?;
     let mut unit = parse_unit(id, &contents)?;
     unit.source = Some(path.to_path_buf());
@@ -351,10 +411,17 @@ pub fn parse_unit_file(path: impl AsRef<std::path::Path>) -> Result<UnitConfig, 
 }
 
 fn apply_directive(
-    unit: &mut UnitConfig, section: &str, key: &str, value: &str, line: usize,
+    unit: &mut UnitConfig,
+    section: &str,
+    key: &str,
+    value: &str,
+    line: usize,
 ) -> Result<(), UnitParseError> {
     let unsupported = || UnsupportedDirective {
-        section: section.to_owned(), key: key.to_owned(), value: value.to_owned(), line,
+        section: section.to_owned(),
+        key: key.to_owned(),
+        value: value.to_owned(),
+        line,
     };
     match section {
         "Unit" => match key {
@@ -370,34 +437,69 @@ fn apply_directive(
             _ => unit.unsupported.push(unsupported()),
         },
         "Service" => {
-            let service = unit.service.as_mut().expect("service section checked during parsing");
+            let service = unit
+                .service
+                .as_mut()
+                .expect("service section checked during parsing");
             match key {
-                "Type" => service.service_type = match value {
-                    "simple" => ServiceType::Simple, "exec" => ServiceType::Exec,
-                    "oneshot" => ServiceType::OneShot, "forking" => ServiceType::Forking,
-                    "dbus" => ServiceType::Dbus, "notify" => ServiceType::Notify,
-                    "idle" => ServiceType::Idle,
-                    _ => return Err(UnitParseError { line, message: format!("unknown Service Type '{value}'") }),
-                },
+                "Type" => {
+                    service.service_type = match value {
+                        "simple" => ServiceType::Simple,
+                        "exec" => ServiceType::Exec,
+                        "oneshot" => ServiceType::OneShot,
+                        "forking" => ServiceType::Forking,
+                        "dbus" => ServiceType::Dbus,
+                        "notify" => ServiceType::Notify,
+                        "idle" => ServiceType::Idle,
+                        _ => {
+                            return Err(UnitParseError {
+                                line,
+                                message: format!("unknown Service Type '{value}'"),
+                            })
+                        }
+                    }
+                }
                 "ExecStart" => set_or_append_command(&mut service.exec_start, value),
                 "ExecStop" => set_or_append_command(&mut service.exec_stop, value),
-                "Restart" => service.restart = match value {
-                    "no" => RestartPolicy::No, "on-success" => RestartPolicy::OnSuccess,
-                    "on-failure" => RestartPolicy::OnFailure, "on-abnormal" => RestartPolicy::OnAbnormal,
-                    "on-abort" => RestartPolicy::OnAbort, "on-watchdog" => RestartPolicy::OnWatchdog,
-                    "always" => RestartPolicy::Always,
-                    _ => return Err(UnitParseError { line, message: format!("unknown Restart policy '{value}'") }),
-                },
-                "RestartSec" => service.restart_sec = parse_duration(value).ok_or_else(|| UnitParseError {
-                    line, message: format!("invalid RestartSec duration '{value}'"),
-                })?,
+                "Restart" => {
+                    service.restart = match value {
+                        "no" => RestartPolicy::No,
+                        "on-success" => RestartPolicy::OnSuccess,
+                        "on-failure" => RestartPolicy::OnFailure,
+                        "on-abnormal" => RestartPolicy::OnAbnormal,
+                        "on-abort" => RestartPolicy::OnAbort,
+                        "on-watchdog" => RestartPolicy::OnWatchdog,
+                        "always" => RestartPolicy::Always,
+                        _ => {
+                            return Err(UnitParseError {
+                                line,
+                                message: format!("unknown Restart policy '{value}'"),
+                            })
+                        }
+                    }
+                }
+                "RestartSec" => {
+                    service.restart_sec = parse_duration(value).ok_or_else(|| UnitParseError {
+                        line,
+                        message: format!("invalid RestartSec duration '{value}'"),
+                    })?
+                }
                 "User" => service.user = non_empty(value),
                 "Group" => service.group = non_empty(value),
                 "WorkingDirectory" => service.working_directory = non_empty(value).map(Into::into),
-                "Environment" => if value.is_empty() { service.environment.clear(); } else { service.environment.push(value.to_owned()); },
-                "RemainAfterExit" => service.remain_after_exit = parse_bool(value).ok_or_else(|| UnitParseError {
-                    line, message: format!("invalid boolean '{value}'"),
-                })?,
+                "Environment" => {
+                    if value.is_empty() {
+                        service.environment.clear();
+                    } else {
+                        service.environment.push(value.to_owned());
+                    }
+                }
+                "RemainAfterExit" => {
+                    service.remain_after_exit = parse_bool(value).ok_or_else(|| UnitParseError {
+                        line,
+                        message: format!("invalid boolean '{value}'"),
+                    })?
+                }
                 _ => unit.unsupported.push(unsupported()),
             }
         }
@@ -415,23 +517,43 @@ fn apply_directive(
 }
 
 fn extend_words(target: &mut Vec<String>, value: &str) {
-    if value.is_empty() { target.clear(); }
-    else { target.extend(value.split_ascii_whitespace().map(str::to_owned)); }
+    if value.is_empty() {
+        target.clear();
+    } else {
+        target.extend(value.split_ascii_whitespace().map(str::to_owned));
+    }
 }
 fn set_or_append_command(target: &mut Vec<String>, value: &str) {
-    if value.is_empty() { target.clear(); } else { target.push(value.to_owned()); }
+    if value.is_empty() {
+        target.clear();
+    } else {
+        target.push(value.to_owned());
+    }
 }
-fn non_empty(value: &str) -> Option<String> { (!value.is_empty()).then(|| value.to_owned()) }
+fn non_empty(value: &str) -> Option<String> {
+    (!value.is_empty()).then(|| value.to_owned())
+}
 fn parse_bool(value: &str) -> Option<bool> {
-    match value { "yes" | "true" | "1" => Some(true), "no" | "false" | "0" => Some(false), _ => None }
+    match value {
+        "yes" | "true" | "1" => Some(true),
+        "no" | "false" | "0" => Some(false),
+        _ => None,
+    }
 }
 fn parse_duration(value: &str) -> Option<Duration> {
-    let (number, multiplier): (&str, u64) = if let Some(n) = value.strip_suffix("ms") { (n, 1) }
-    else if let Some(n) = value.strip_suffix("us") { return n.parse::<u64>().ok().map(Duration::from_micros); }
-    else if let Some(n) = value.strip_suffix("min") { (n, 60_000) }
-    else if let Some(n) = value.strip_suffix('h') { (n, 3_600_000) }
-    else if let Some(n) = value.strip_suffix('s') { (n, 1_000) }
-    else { (value, 1_000) };
+    let (number, multiplier): (&str, u64) = if let Some(n) = value.strip_suffix("ms") {
+        (n, 1)
+    } else if let Some(n) = value.strip_suffix("us") {
+        return n.parse::<u64>().ok().map(Duration::from_micros);
+    } else if let Some(n) = value.strip_suffix("min") {
+        (n, 60_000)
+    } else if let Some(n) = value.strip_suffix('h') {
+        (n, 3_600_000)
+    } else if let Some(n) = value.strip_suffix('s') {
+        (n, 1_000)
+    } else {
+        (value, 1_000)
+    };
     let millis = number.parse::<u64>().ok()?.checked_mul(multiplier)?;
     Some(Duration::from_millis(millis))
 }
@@ -440,17 +562,32 @@ fn strip_comment(input: &str) -> &str {
     let mut quote: Option<char> = None;
     let mut escaped = false;
     for (index, character) in input.char_indices() {
-        if escaped { escaped = false; continue; }
-        if character == '\\' { escaped = true; continue; }
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if character == '\\' {
+            escaped = true;
+            continue;
+        }
         if matches!(character, '\'' | '"') {
-            if quote == Some(character) { quote = None; }
-            else if quote.is_none() { quote = Some(character); }
+            if quote == Some(character) {
+                quote = None;
+            } else if quote.is_none() {
+                quote = Some(character);
+            }
             continue;
         }
         if quote.is_none()
             && (character == '#' || character == ';')
-            && (index == 0 || input[..index].chars().last().is_some_and(char::is_whitespace))
-        { return &input[..index]; }
+            && (index == 0
+                || input[..index]
+                    .chars()
+                    .last()
+                    .is_some_and(char::is_whitespace))
+        {
+            return &input[..index];
+        }
     }
     input
 }
@@ -458,8 +595,10 @@ fn strip_comment(input: &str) -> &str {
 /// Return a stable map of recognized unit fields for diagnostics/tools.
 pub fn unit_summary(unit: &UnitConfig) -> BTreeMap<&'static str, usize> {
     BTreeMap::from([
-        ("requires", unit.requires.len()), ("wants", unit.wants.len()),
-        ("after", unit.after.len()), ("before", unit.before.len()),
+        ("requires", unit.requires.len()),
+        ("wants", unit.wants.len()),
+        ("after", unit.after.len()),
+        ("before", unit.before.len()),
         ("unsupported", unit.unsupported.len()),
     ])
 }
@@ -483,14 +622,18 @@ mod tests {
 
     #[test]
     fn rejects_service_section_in_target() {
-        let error = parse_unit("base.target", "[Service]\nExecStart=/bin/true\n").expect_err("target must reject service section");
+        let error = parse_unit("base.target", "[Service]\nExecStart=/bin/true\n")
+            .expect_err("target must reject service section");
         assert!(error.message.contains("only valid"));
     }
 
     #[test]
     fn rejects_missing_exec_start_during_validation() {
         let unit = parse_unit("empty.service", "[Service]\nType=oneshot\n").expect("parse");
-        assert!(unit.validate().iter().any(|issue| issue.message.contains("ExecStart")));
+        assert!(unit
+            .validate()
+            .iter()
+            .any(|issue| issue.message.contains("ExecStart")));
     }
 
     #[test]
@@ -503,8 +646,14 @@ mod tests {
 
     #[test]
     fn rejects_invalid_oneshot_restart_policy() {
-        let unit = parse_unit("worker.service",
-            "[Service]\nType=oneshot\nExecStart=/bin/true\nRestart=on-success\n").expect("syntax is parsed");
-        assert!(unit.validate().iter().any(|issue| issue.message.contains("Restart=always")));
+        let unit = parse_unit(
+            "worker.service",
+            "[Service]\nType=oneshot\nExecStart=/bin/true\nRestart=on-success\n",
+        )
+        .expect("syntax is parsed");
+        assert!(unit
+            .validate()
+            .iter()
+            .any(|issue| issue.message.contains("Restart=always")));
     }
 }
