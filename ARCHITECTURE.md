@@ -1,69 +1,89 @@
-# INTIUM architecture
+# INTIUM Architecture
 
-## Current boundary
+<div align="center">
+  <img src="assets/intium-banner.svg" width="100%" alt="INTIUM architecture banner" />
+</div>
 
-The current code is an unprivileged foundation, not a functioning system init. intiumd is an explicitly launched development process. Parsing, graph resolution, state, event delivery, journaling, and simulation are library modules in intium-core. No component owns PID 1, creates cgroups, changes credentials, or supervises host processes.
+> This document separates current code from target design. A diagram or named subsystem is not proof that it has been implemented.
 
-```text
-intiumctl ───────┐
-                 ├── Unix-domain socket ── intiumd (read-only protocol)
-unit files ──────┘
+## Current implementation
 
-intium-core
-  ├── unit parser and validator
-  ├── dependency / ordering graph
-  ├── deterministic planner
-  ├── lifecycle state store
-  ├── bounded event queue
-  ├── append-only development journal
-  └── side-effect-free simulator
+```mermaid
+flowchart TB
+  Files["Unit files"] --> CLI["intiumctl"]
+  CLI --> Core["intium-core"]
+  CLI <-->|"read-only Unix socket"| Daemon["intiumd"]
+  subgraph Modules["Current core modules"]
+    Unit["unit parser / validator"]
+    Graph["dependency graph / planner"]
+    State["state transitions"]
+    Events["bounded FIFO"]
+    Journal["append-only journal"]
+    Sim["simulation"]
+    Protocol["read-only protocol"]
+  end
+  Core --> Unit
+  Core --> Graph
+  Core --> State
+  Core --> Events
+  Core --> Journal
+  Core --> Sim
+  Core --> Protocol
 ```
+
+The current code is an unprivileged development foundation. It does not own PID 1, spawn or supervise host processes, create cgroups, change credentials, mount filesystems, or perform shutdown.
 
 ## Intended control plane
 
-A future runtime will retain one authoritative manager for unit and job lifecycle decisions. Parsing, dependency analysis, scheduling, process supervision, resource management, IPC, and compatibility adapters may have separate module boundaries, but they must not independently own lifecycle state.
+```mermaid
+flowchart TB
+  Clients["CLI / D-Bus clients"] --> IPC["IPC and compatibility boundary"]
+  IPC --> Manager["Authoritative lifecycle manager"]
+  Manager --> Tx["Transaction and job engine"]
+  Manager --> Registry["Unit and state registry"]
+  Tx --> Planner["Dependency and ordering planner"]
+  Tx --> Supervisor["Process supervisor"]
+  Manager --> Event["Bounded event engine"]
+  Manager --> Journal["Journal and recovery"]
+  Supervisor --> Resource["cgroups / resource manager"]
+  Registry --> Loader["Unit and configuration loader"]
+```
 
-The control plane should use event-driven state changes, bounded queues with explicit overflow behavior, and deterministic planning. Independent jobs may run concurrently only after dependency and ordering constraints are resolved. A scheduler must not infer ordering from Requires= or Wants=.
+The target design is a modular monolith initially. Separate processes should be introduced only when a concrete isolation or compatibility requirement justifies the extra IPC and failure boundaries.
+
+## Invariants
+
+1. One authoritative owner commits lifecycle state.
+2. Dependency relations and ordering relations are distinct.
+3. Planning is deterministic.
+4. Queues, protocol frames, and journal records are bounded.
+5. Parsing and planning have no external side effects.
+6. Unsupported directives remain visible.
+7. Errors and overload are observable.
+8. PID 1 code, if implemented, remains small and auditable.
+
+## Current module ownership
+
+| Module | Responsibility |
+|---|---|
+| `unit` | Unit model, conservative parser, validation |
+| `graph` | Reference checks, ordering edges, cycle detection, topological batches |
+| `state` | Checked in-memory state transitions |
+| `events` | Bounded FIFO event queue |
+| `journal` | Project-specific append-only record format |
+| `simulation` | Side-effect-free plan simulation |
+| `protocol` | Development daemon request handling |
 
 ## Ordering semantics
 
-For a unit B:
-- B After=A creates an ordering edge A -> B.
-- B Before=C creates an ordering edge B -> C.
-- Requires=A establishes a requirement relation but does not create an ordering edge.
-- Wants=A establishes a weak requirement relation but does not create an ordering edge.
+For unit B:
+- `B After=A` creates edge A → B.
+- `B Before=C` creates edge B → C.
+- `B Requires=A` establishes a requirement relation, not an ordering edge.
+- `B Wants=A` establishes a weak requirement relation, not an ordering edge.
 
-The current graph resolver requires references to be present in the supplied closed unit set. Production loading will need explicit rules for missing, generated, transient, and externally supplied units.
+## Future subsystem boundaries
 
-## Crates
+Bootstrap/PID 1, transaction manager, process supervision, cgroups/resource management, D-Bus compatibility, service notifications, recovery, and production configuration are future work. Each needs an explicit owner, failure model, resource bounds, and test strategy.
 
-- intium-core: shared model and contained engine primitives.
-- intiumctl: development CLI.
-- intiumd: explicitly launched, unprivileged IPC prototype.
-
-Separate crates will be added only when their interfaces and ownership are meaningful.
-
-## Subsystem status
-
-| Subsystem | Current status |
-|---|---|
-| Bootstrap / PID 1 | Not implemented |
-| Init Core | Not implemented |
-| Unit Engine | Partial parser and validator |
-| Dependency Graph | Reference validation, ordering edges, cycle detection |
-| Job Scheduler | Deterministic planner only; no execution |
-| Event Engine | Bounded FIFO primitive; no reactor |
-| State Engine | Checked in-memory lifecycle transitions |
-| Recovery Engine | Not implemented |
-| Process Manager | Not implemented |
-| Resource Manager | Not implemented |
-| IPC | Read-only Unix socket; no D-Bus |
-| Compatibility | Parser foundation only |
-| Journal | Project-specific append-only format |
-| Configuration | Not implemented |
-
-## Trust and performance
-
-Unit files and local IPC are untrusted input. The parser returns line-aware errors, preserves unsupported syntax, and avoids shell evaluation. The simulator has no external side effects. Future process execution must validate executable paths, environment, identities, namespaces, capabilities, and resource constraints.
-
-The runtime architecture should avoid busy polling, use bounded queues and requests, keep plan ordering deterministic, and add dependencies only when a concrete capability requires them.
+See the [Architecture Wiki](docs/wiki/Architecture.md) for subsystem-level detail.
