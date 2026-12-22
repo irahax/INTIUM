@@ -37,3 +37,11 @@ Update relevant wiki page, compatibility matrix, architecture, threat model, roa
 ## Pull request contents
 
 Explain problem, rationale, behavior, tests run, tests not run, compatibility impact, security implications, and follow-up work. A compiling patch is not automatically correct.
+
+## Review and merge
+
+- Keep each pull request focused on one independently understandable change.
+- Ask a maintainer or another contributor to review changes that affect behavior, interfaces, security, or compatibility.
+- Resolve review feedback and confirm required checks pass before merging.
+- Do not merge a change when its behavior or test results are unclear.
+- Prefer the repository's enabled merge strategy and keep the pull request description accurate.
