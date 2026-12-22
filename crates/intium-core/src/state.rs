@@ -34,7 +34,11 @@ pub struct InvalidTransition {
 
 impl Display for InvalidTransition {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        write!(formatter, "invalid state transition for '{}': {:?} -> {:?}", self.unit, self.from, self.to)
+        write!(
+            formatter,
+            "invalid state transition for '{}': {:?} -> {:?}",
+            self.unit, self.from, self.to
+        )
     }
 }
 
@@ -54,14 +58,25 @@ impl StateStore {
 
     /// Read a unit's current state.
     pub fn get(&self, unit: &str) -> UnitState {
-        self.states.get(unit).copied().unwrap_or(UnitState::Inactive)
+        self.states
+            .get(unit)
+            .copied()
+            .unwrap_or(UnitState::Inactive)
     }
 
     /// Apply a checked state transition.
-    pub fn transition(&mut self, unit: &str, to: UnitState) -> Result<UnitState, InvalidTransition> {
+    pub fn transition(
+        &mut self,
+        unit: &str,
+        to: UnitState,
+    ) -> Result<UnitState, InvalidTransition> {
         let from = self.get(unit);
         if !allowed(from, to) {
-            return Err(InvalidTransition { unit: unit.to_owned(), from, to });
+            return Err(InvalidTransition {
+                unit: unit.to_owned(),
+                from,
+                to,
+            });
         }
         self.states.insert(unit.to_owned(), to);
         Ok(to)
@@ -74,7 +89,7 @@ impl StateStore {
 }
 
 fn allowed(from: UnitState, to: UnitState) -> bool {
-    use UnitState::{Active, Activating, Deactivating, Failed, Inactive, Reloading};
+    use UnitState::{Activating, Active, Deactivating, Failed, Inactive, Reloading};
     matches!(
         (from, to),
         (Inactive, Activating)
@@ -98,18 +113,32 @@ mod tests {
     #[test]
     fn enforces_lifecycle_transitions() {
         let mut states = StateStore::new();
-        states.transition("demo.service", UnitState::Activating).expect("start");
-        states.transition("demo.service", UnitState::Active).expect("ready");
-        states.transition("demo.service", UnitState::Deactivating).expect("stop");
-        states.transition("demo.service", UnitState::Inactive).expect("stopped");
+        states
+            .transition("demo.service", UnitState::Activating)
+            .expect("start");
+        states
+            .transition("demo.service", UnitState::Active)
+            .expect("ready");
+        states
+            .transition("demo.service", UnitState::Deactivating)
+            .expect("stop");
+        states
+            .transition("demo.service", UnitState::Inactive)
+            .expect("stopped");
         assert_eq!(states.get("demo.service"), UnitState::Inactive);
     }
 
     #[test]
     fn rejects_skipping_deactivation() {
         let mut states = StateStore::new();
-        states.transition("demo.service", UnitState::Activating).expect("start");
-        states.transition("demo.service", UnitState::Active).expect("ready");
-        assert!(states.transition("demo.service", UnitState::Inactive).is_err());
+        states
+            .transition("demo.service", UnitState::Activating)
+            .expect("start");
+        states
+            .transition("demo.service", UnitState::Active)
+            .expect("ready");
+        assert!(states
+            .transition("demo.service", UnitState::Inactive)
+            .is_err());
     }
 }
