@@ -127,11 +127,11 @@ fn handle_client(mut stream: UnixStream) -> std::io::Result<()> {
         .read_to_end(&mut request)?;
 
     let response = if request.len() > MAX_REQUEST_SIZE {
-        "ERR request_too_large\\n".to_owned()
+        "ERR request_too_large\n".to_owned()
     } else if let Ok(request) = std::str::from_utf8(&request) {
         handle_request(request)
     } else {
-        "ERR invalid_utf8\\n".to_owned()
+        "ERR invalid_utf8\n".to_owned()
     };
     stream.write_all(response.as_bytes())?;
     stream.flush()
@@ -185,12 +185,12 @@ mod tests {
     fn handles_a_valid_request() {
         let (mut client, server) = UnixStream::pair().expect("socket pair");
         let server_thread = std::thread::spawn(|| handle_client(server).expect("handle request"));
-        client.write_all(b"PING\\n").expect("send request");
+        client.write_all(b"PING\n").expect("send request");
         client.shutdown(std::net::Shutdown::Write).expect("finish request");
         let mut response = String::new();
         client.read_to_string(&mut response).expect("read response");
         server_thread.join().expect("server thread");
-        assert_eq!(response, "PONG\\n");
+        assert_eq!(response, "PONG\n");
     }
 
     #[test]
@@ -203,7 +203,7 @@ mod tests {
         let mut response = String::new();
         client.read_to_string(&mut response).expect("read response");
         server_thread.join().expect("server thread");
-        assert_eq!(response, "ERR request_too_large\\n");
+        assert_eq!(response, "ERR request_too_large\n");
     }
 }
 
