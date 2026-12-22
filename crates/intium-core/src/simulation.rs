@@ -76,4 +76,42 @@ mod tests {
         assert_eq!(result.failed_unit.as_deref(), Some("a.service"));
         assert_eq!(result.events.len(), 2);
     }
+
+    #[test]
+    fn failure_stops_remaining_units_in_the_same_batch() {
+        let plan = vec![
+            vec![
+                "a.service".to_owned(),
+                "b.service".to_owned(),
+                "c.service".to_owned(),
+            ],
+            vec!["later.target".to_owned()],
+        ];
+        let failures = BTreeSet::from(["b.service".to_owned()]);
+
+        let result = SimulationEngine::run(&plan, &failures);
+
+        assert_eq!(result.failed_unit.as_deref(), Some("b.service"));
+        assert_eq!(
+            result.events,
+            vec![
+                SimulationEvent {
+                    unit: "a.service".to_owned(),
+                    state: UnitState::Activating,
+                },
+                SimulationEvent {
+                    unit: "a.service".to_owned(),
+                    state: UnitState::Active,
+                },
+                SimulationEvent {
+                    unit: "b.service".to_owned(),
+                    state: UnitState::Activating,
+                },
+                SimulationEvent {
+                    unit: "b.service".to_owned(),
+                    state: UnitState::Failed,
+                },
+            ]
+        );
+    }
 }
